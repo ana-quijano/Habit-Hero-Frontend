@@ -1,0 +1,12 @@
+// /theme/colors.ts
+export const colors = {
+  primary: "#E0C068",   // wheat gold
+  secondary: "#5C913B", // forest green
+  accent: "#6DC5DD",    // sky blue
+  background: "#FAF3E0", // soft beige
+  surface: "#F5E6CC",    // light wood
+  textDark: "#3B2F2F",
+  textLight: "#FFFFFF",
+  error: "#D9534F",
+  success: "#5CB85C",
+};
