@@ -1,98 +1,146 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { colors } from "@/theme/colors"; // uses your theme
+import { spacing } from "@/theme/spacing";
+import { Href, Link } from "expo-router";
+import React from "react";
+import { Image, ImageBackground, ScrollView, StyleSheet, View } from "react-native";
 
 export default function HomeScreen() {
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <ImageBackground
+      source={require("@/assets/images/background.png")}
+      style={styles.background}
+      resizeMode="cover"
+    >
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
+        {/* Welcome Header */}
+        <ThemedView style={styles.header}>
+          <ThemedText type="title" style={styles.title}>
+            Welcome, Farmer!
+          </ThemedText>
+          <ThemedText type="subtitle" style={styles.subtitle}>
+            What would you like to grow today? 🌱
+          </ThemedText>
+        </ThemedView>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        {/* Avatar Section */}
+        <View style={styles.avatarContainer}>
+          <Image
+            source={require("@/assets/images/player.png")}
+            style={styles.avatar}
+            resizeMode="contain"
+          />
+        </View>
+
+        {/* Menu Buttons */}
+        <View style={styles.menuContainer}>
+          <Link href = {"/profile" as Href} asChild>
+            <View style={styles.menuButton}>
+              <ThemedText type="link" style={styles.menuText}>Profile</ThemedText>
+            </View>
+          </Link>
+
+          <Link href = {"/habits" as Href} asChild>
+            <View style={styles.menuButton}>
+              <ThemedText type="link" style={styles.menuText}>Habits</ThemedText>
+            </View>
+          </Link>
+
+          <Link href = {"/quests" as Href} asChild>
+            <View style={styles.menuButton}>
+              <ThemedText type="link" style={styles.menuText}>Habit Quest</ThemedText>
+            </View>
+          </Link>
+
+          <Link href = {"/avatar" as Href} asChild>
+            <View style={styles.menuButton}>
+              <ThemedText type="link" style={styles.menuText}>Avatar</ThemedText>
+            </View>
+          </Link>
+
+          <Link href = {"/leaderboard" as Href} asChild>
+            <View style={styles.menuButton}>
+              <ThemedText type="link" style={styles.menuText}>Leaderboard</ThemedText>
+            </View>
+          </Link>
+
+          <Link href = {"/shop" as Href} asChild>
+            <View style={styles.menuButton}>
+              <ThemedText type="link" style={styles.menuText}>Shop</ThemedText>
+            </View>
+          </Link>
+        </View>
+
+        {/* Decorative Footer */}
+        <View style={styles.footerIcons}>
+          <Image source={require("@/assets/images/eggplant.png")} style={styles.icon} />
+          <Image source={require("@/assets/images/berry.png")} style={styles.icon} />
+          <Image source={require("@/assets/images/turnip.png")} style={styles.icon} />
+        </View>
+      </ScrollView>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  background: {
+    flex: 1,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  scrollContainer: {
+    flexGrow: 1,
+    alignItems: "center",
+    paddingVertical: spacing.xl,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  header: {
+    marginBottom: spacing.lg,
+    alignItems: "center",
+  },
+  title: {
+    color: colors.textDark,
+    fontSize: 28,
+    textAlign: "center",
+  },
+  subtitle: {
+    color: "#6e5b3f",
+    marginTop: spacing.xs,
+    textAlign: "center",
+  },
+  avatarContainer: {
+    alignItems: "center",
+    marginBottom: spacing.lg,
+  },
+  avatar: {
+    width: 120,
+    height: 120,
+  },
+  menuContainer: {
+    width: "85%",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  menuButton: {
+    backgroundColor: "#A6C48A",
+    width: "100%",
+    paddingVertical: 14,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: "#6D9152",
+    alignItems: "center",
+  },
+  menuText: {
+    fontSize: 16,
+    color: "#3B3B3B",
+    textAlign: "center",
+  },
+  footerIcons: {
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: spacing.xl,
+    gap: spacing.sm,
+  },
+  icon: {
+    width: 40,
+    height: 40,
   },
 });
