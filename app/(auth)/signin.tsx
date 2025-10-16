@@ -1,6 +1,7 @@
 import { Href, Link, router } from "expo-router";
 import React, { useState } from "react";
-import { Image, ImageBackground, SafeAreaView, StyleSheet, View } from "react-native";
+import { Image, ImageBackground, Keyboard, SafeAreaView, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
+import { AnimatedCrops } from "../../components/AnimatedCrops";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
 import { Typography } from "../../components/Typography";
@@ -13,76 +14,68 @@ export default function SignInScreen() {
 
   // (Eventually you’ll validate credentials here)
   const handleSignIn = () => {
-  // (Eventually you’ll validate credentials here)
-  if (email && password) {
-    // Example: after successful sign-in
-    router.replace("/(tabs)/home");
-  } else {
-    alert("Please enter both email and password.");
-  }
-};
+    // (Eventually you’ll validate credentials here)
+    if (email && password) {
+      // Example: after successful sign-in
+      router.replace("/(tabs)/home");
+    } else {
+      alert("Please enter both email and password.");
+    }
+  };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ImageBackground
-        source={require("../../assets/images/background.png")} // 🌄 Same mountain/farm background
-        style={styles.background}
-        resizeMode="cover"
-      >
-        <View style={styles.container}>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <SafeAreaView style={styles.safe}>
+        <ImageBackground
+          source={require("../../assets/images/background.png")} // 🌄 Same mountain/farm background
+          style={styles.background}
+          resizeMode="cover"
+        >
           {/* Decorative top section */}
-          <Image
-            source={require("../../assets/images/logo.png")} // optional logo / pixel sun
-            style={styles.logo}
-            resizeMode="contain"
-          />
+            <Image
+              source={require("../../assets/images/logo.png")} // optional logo / pixel sun
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          <View style={styles.container}>
 
-          {/* Title */}
-          <Typography variant="header" bold style={styles.title}>
-            Welcome Back, Farmer!
-          </Typography>
+            {/* Input fields */}
+            <Input
+              placeholder="Email Address"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={email}
+              onChangeText={setEmail}
+            />
+            <Input
+              placeholder="Password"
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+            />
 
-          {/* Subtitle */}
-          <Typography variant="body" style={styles.subtitle}>
-            Sign in to manage your crops and earnings 🌾
-          </Typography>
+            {/* Button */}
+            <Button
+              label="Sign In"
+              onPress={handleSignIn}
+            />
 
-          {/* Input fields */}
-          <Input
-            placeholder="Email Address"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={email}
-            onChangeText={setEmail}
-          />
-          <Input
-            placeholder="Password"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
-
-          {/* Button */}
-          <Button
-            label="Sign In"
-            onPress={handleSignIn}
-            style={styles.button}
-          />
-
-          {/* Bottom links */}
-          <View style={styles.linkRow}>
-            <Typography variant="body" style={styles.linkText}>
-              Need an account?
-            </Typography>
-            <Link href={"/signup" as Href} style={styles.link}>
-              <Typography variant="body" bold color={colors.accent}>
-                Sign up
+            {/* Bottom links */}
+            <View style={styles.linkRow}>
+              <Typography variant="body" style={styles.linkText}>
+                Need an account?
               </Typography>
-            </Link>
+              <Link href={"/signup" as Href} style={styles.link}>
+                <Typography variant="body" bold color={colors.accent}>
+                  Sign up
+                </Typography>
+              </Link>
+            </View>
           </View>
-        </View>
-      </ImageBackground>
-    </SafeAreaView>
+          <AnimatedCrops />
+        </ImageBackground>
+      </SafeAreaView>
+    </TouchableWithoutFeedback>
   );
 }
 

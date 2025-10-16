@@ -48,30 +48,30 @@ export const Typography: React.FC<TypographyProps> = ({
 
 const styles = StyleSheet.create({
   base: {
-    fontFamily: typography.fontFamilyStardew,
+    fontFamily: typography.fontFamilies.stardew,
   },
   header: {
     fontSize: typography.sizes.xlarge,
-    fontFamily: typography.fontFamilyStardew,
+    fontFamily: typography.fontFamilies.stardew,
   },
   subheader: {
     fontSize: typography.sizes.large,
-    fontFamily: typography.fontFamilyStardew,
+    fontFamily: typography.fontFamilies.stardew,
   },
   body: {
     fontSize: typography.sizes.medium,
-    fontFamily: typography.fontFamilyStardew,
+    fontFamily: typography.fontFamilies.stardew,
   },
   caption: {
     fontSize: typography.sizes.small,
     color: colors.textDark,
     opacity: 0.7,
-    fontFamily: typography.fontFamilyStardew,
+    fontFamily: typography.fontFamilies.stardew,
   },
   button: {
     fontSize: typography.sizes.medium,
     textTransform: "uppercase",
     letterSpacing: 1,
-    fontFamily: typography.fontFamilyStardew,
+    fontFamily: typography.fontFamilies.stardew,
   },
 });
