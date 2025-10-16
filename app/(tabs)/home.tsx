@@ -74,9 +74,9 @@ export default function HomeScreen() {
 
         {/* Decorative Footer */}
         <View style={styles.footerIcons}>
-          <Image source={require("@/assets/images/eggplant.png")} style={styles.icon} />
-          <Image source={require("@/assets/images/berry.png")} style={styles.icon} />
-          <Image source={require("@/assets/images/turnip.png")} style={styles.icon} />
+          <Image source={require("@/assets/images/Eggplant.png")} style={styles.icon} />
+          <Image source={require("@/assets/images/Grape.png")} style={styles.icon} />
+          <Image source={require("@/assets/images/Melon.png")} style={styles.icon} />
         </View>
       </ScrollView>
     </ImageBackground>
