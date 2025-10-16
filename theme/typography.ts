@@ -4,6 +4,7 @@ import { TextStyle } from "react-native";
 export const typography = {
   fontFamilyRegular: "System",
   fontFamilyBold: "System",
+  fontFamilyStardew: "PressStart2P_400Regular",
   sizes: {
     small: 12,
     medium: 16,
