@@ -1,4 +1,4 @@
-import { Href, Link } from "expo-router";
+import { Href, Link, router } from "expo-router";
 import React, { useState } from "react";
 import { Image, ImageBackground, SafeAreaView, StyleSheet, View } from "react-native";
 import { Button } from "../../components/Button";
@@ -11,9 +11,16 @@ export default function SignInScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
+  // (Eventually you’ll validate credentials here)
   const handleSignIn = () => {
-    alert(`Email: ${email}\nPassword: ${password}`);
-  };
+  // (Eventually you’ll validate credentials here)
+  if (email && password) {
+    // Example: after successful sign-in
+    router.replace("/(tabs)/home");
+  } else {
+    alert("Please enter both email and password.");
+  }
+};
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -57,7 +64,7 @@ export default function SignInScreen() {
 
           {/* Button */}
           <Button
-            label="Start Farming"
+            label="Sign In"
             onPress={handleSignIn}
             style={styles.button}
           />
