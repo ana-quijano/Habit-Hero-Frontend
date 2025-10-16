@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#ddd",
   },
   label: {
-    fontFamily: typography.fontFamilyBold,
+    fontFamily: typography.fontFamilies.stardew,
     fontWeight: typography.weights.bold,
     fontSize: typography.sizes.medium,
     color: colors.textDark,

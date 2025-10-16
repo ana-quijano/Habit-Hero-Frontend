@@ -2,14 +2,16 @@
 import { TextStyle } from "react-native";
 
 export const typography = {
-  fontFamilyRegular: "System",
-  fontFamilyBold: "System",
-  fontFamilyStardew: "PressStart2P_400Regular",
+  fontFamilies: {
+    stardew: "PressStart2P_400Regular",
+    fontFamilyRegular: "System",
+    fontFamilyBold: "System",
+  },
   sizes: {
-    small: 12,
-    medium: 16,
-    large: 20,
-    xlarge: 28,
+    small: 10,
+    medium: 12,
+    large: 16,
+    xlarge: 20,
   },
   weights: {
     regular: "400" as TextStyle["fontWeight"],
