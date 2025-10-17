@@ -13,12 +13,29 @@ export default function SignUpScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const handleSignUp = () => {
-    if (password !== confirmPassword) {
-      alert("Passwords do not match!");
-      return;
+  const handleSignUp = async () => {
+    try {
+      // ⚠️ Replace localhost with your computer’s local IPv4 (from `ipconfig`)
+      const url = `http://localhost:7098/api/dashboard/signup/${encodeURIComponent(
+        username
+      )}/${encodeURIComponent(email)}/${encodeURIComponent(
+        password
+      )}/${encodeURIComponent(confirmPassword)}`;
+
+      const response = await fetch(url, {
+        method: "GET",
+      });
+
+      const message = await response.text();
+
+      if (response.ok) {
+        alert(message);
+      } else {
+        alert(message);
+      }
+    } catch (error: any) {
+      alert(error.message);
     }
-    alert(`Username: ${username}\nEmail: ${email}\nPassword: ${password}`);
   };
 
   return (
