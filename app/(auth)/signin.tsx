@@ -1,12 +1,13 @@
 import { Href, Link, router } from "expo-router";
 import React, { useState } from "react";
-import { Image, ImageBackground, Keyboard, SafeAreaView, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
-import { AnimatedCrops } from "../../components/AnimatedCrops";
+import { ImageBackground, Keyboard, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
+import { AnimatedIntro } from "../../components/AnimatedIntro";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
 import { Typography } from "../../components/Typography";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
+
 
 export default function SignInScreen() {
   const [email, setEmail] = useState("");
@@ -25,56 +26,50 @@ export default function SignInScreen() {
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-      <SafeAreaView style={styles.safe}>
-        <ImageBackground
-          source={require("../../assets/images/background.png")} // 🌄 Same mountain/farm background
-          style={styles.background}
-          resizeMode="cover"
-        >
+      <ImageBackground
+        source={require("../../assets/images/background.png")} // 🌄 Same mountain/farm background
+        style={styles.background}
+        resizeMode="cover"
+      >
+        <View style={styles.box}>
           {/* Decorative top section */}
-            <Image
-              source={require("../../assets/images/logo.png")} // optional logo / pixel sun
-              style={styles.logo}
-              resizeMode="contain"
-            />
-          <View style={styles.container}>
+          <AnimatedIntro />
+        </View>
+        <View style={styles.container}>
+          {/* Input fields */}
+          <Input
+            placeholder="Email Address"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <Input
+            placeholder="Password"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+          />
 
-            {/* Input fields */}
-            <Input
-              placeholder="Email Address"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
-            />
-            <Input
-              placeholder="Password"
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-            />
+          {/* Button */}
+          <Button
+            label="Sign In"
+            onPress={handleSignIn}
+          />
 
-            {/* Button */}
-            <Button
-              label="Sign In"
-              onPress={handleSignIn}
-            />
-
-            {/* Bottom links */}
-            <View style={styles.linkRow}>
-              <Typography variant="body" style={styles.linkText}>
-                Need an account?
+          {/* Bottom links */}
+          <View style={styles.linkRow}>
+            <Typography variant="body" style={styles.linkText}>
+              Need an account?
+            </Typography>
+            <Link href={"/signup" as Href} style={styles.link}>
+              <Typography variant="body" bold color={colors.accent}>
+                Sign up
               </Typography>
-              <Link href={"/signup" as Href} style={styles.link}>
-                <Typography variant="body" bold color={colors.accent}>
-                  Sign up
-                </Typography>
-              </Link>
-            </View>
+            </Link>
           </View>
-          <AnimatedCrops />
-        </ImageBackground>
-      </SafeAreaView>
+        </View>
+      </ImageBackground>
     </TouchableWithoutFeedback>
   );
 }
@@ -95,19 +90,19 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.85)", // soft overlay for legibility
     borderRadius: 12,
     paddingVertical: spacing.xl,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.xxl,
     borderColor: colors.accent,
     borderWidth: 2,
   },
-  logo: {
-    width: 100,
-    height: 100,
-    marginBottom: spacing.md,
+  box: {
+    alignItems: "flex-start",
   },
-  title: {
-    textAlign: "center",
-    color: colors.primary,
-    marginBottom: spacing.xs,
+  logo: {
+    width: 200,
+    height: 200,
+    marginBottom: spacing.md,
+    justifyContent: "flex-start"
   },
   subtitle: {
     textAlign: "center",

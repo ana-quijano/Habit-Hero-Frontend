@@ -9,7 +9,9 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     PressStart2P_400Regular,
+    Stardew: require("../assets/fonts/StardewValleyALLCAPS.ttf")
   });
+  
 
   useEffect(() => {
     if (fontsLoaded) {

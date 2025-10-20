@@ -1,12 +1,12 @@
+import { AnimatedIntro } from "@/components/AnimatedIntro";
 import { Href, Link } from "expo-router";
 import React, { useState } from "react";
-import { Image, ImageBackground, SafeAreaView, StyleSheet, View } from "react-native";
+import { ImageBackground, Keyboard, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
 import { Typography } from "../../components/Typography";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
-
 export default function SignUpScreen() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -15,49 +15,57 @@ export default function SignUpScreen() {
 
   const handleSignUp = async () => {
     try {
-      // ⚠️ Replace localhost with your computer’s local IPv4 (from `ipconfig`)
-      const url = `http://localhost:7098/api/dashboard/signup/${encodeURIComponent(
+      //const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net"
+      const baseUrl = "http://192.168.137.1:7098"
+      // 🔍 Test basic internet connectivity first
+      try {
+        const googleTest = await fetch("https://google.com");
+        console.log("✅ Fetch to Google OK:", googleTest.status);
+      } catch (e) {
+        console.log("❌ Google fetch failed:", e);
+        alert("Google test failed — your device can't make HTTPS requests from Expo Go.");
+        return; // stop here if even Google fails
+      }
+
+      // 🔹 Now your actual signup call
+      const url = `${baseUrl}/api/dashboard/signup/${encodeURIComponent(
         username
       )}/${encodeURIComponent(email)}/${encodeURIComponent(
         password
       )}/${encodeURIComponent(confirmPassword)}`;
 
+      console.log("📡 Fetching:", url);
+
       const response = await fetch(url, {
         method: "GET",
       });
 
+      console.log("Response object:", response);
+
       const message = await response.text();
+      console.log("Response text:", message);
 
       if (response.ok) {
-        alert(message);
+        alert("✅ " + message);
       } else {
-        alert(message);
+        alert("⚠️ " + message);
       }
     } catch (error: any) {
-      alert(error.message);
+      console.log("🔥 Signup error:", JSON.stringify(error));
+      alert("Network or fetch error: " + error.message);
     }
   };
 
+
   return (
-    <SafeAreaView style={styles.safe}>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <ImageBackground
         source={require("../../assets/images/background.png")} // same farm background
         style={styles.background}
         resizeMode="cover"
       >
+        <AnimatedIntro />
         <View style={styles.container}>
-          {/* Logo or Decorative Art */}
-          <Image
-            source={require("../../assets/images/logo.png")}
-            style={styles.logo}
-            resizeMode="contain"
-          />
-
-          {/* Title */}
-          <Typography variant="header" bold style={styles.title}>
-            Join the Farm!
-          </Typography>
-
           {/* Subtitle */}
           <Typography variant="body" style={styles.subtitle}>
             Create an account to grow your habits 🌻
@@ -92,7 +100,7 @@ export default function SignUpScreen() {
 
           {/* Button */}
           <Button
-            label="Start Growing"
+            label="Create Account"
             onPress={handleSignUp}
             style={styles.button}
           />
@@ -110,7 +118,7 @@ export default function SignUpScreen() {
           </View>
         </View>
       </ImageBackground>
-    </SafeAreaView>
+    </TouchableWithoutFeedback>
   );
 }
 
@@ -162,6 +170,7 @@ const styles = StyleSheet.create({
   linkText: {
     textAlign: "center",
     marginRight: 4,
+    fontSize: 10,
   },
   link: {
     color: colors.accent,
