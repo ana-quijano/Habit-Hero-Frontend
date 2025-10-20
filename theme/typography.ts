@@ -3,7 +3,8 @@ import { TextStyle } from "react-native";
 
 export const typography = {
   fontFamilies: {
-    stardew: "PressStart2P_400Regular",
+    stardewbasic: "PressStart2P_400Regular",
+    stardewtitle:"PressStart2P_400Regular",
     fontFamilyRegular: "System",
     fontFamilyBold: "System",
   },

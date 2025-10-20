@@ -1,4 +1,5 @@
 // /components/Input.tsx
+import { typography } from "@/theme/typography";
 import React from "react";
 import { StyleSheet, TextInput, TextInputProps, View } from "react-native";
 import { colors } from "../theme/colors";
@@ -39,5 +40,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 45,
     color: colors.textDark,
+    fontFamily: typography.fontFamilies.stardewbasic,
+    fontSize: typography.sizes.medium,
   },
 });

@@ -35,9 +35,14 @@ export default function HomeScreen() {
 
         {/* Menu Buttons */}
         <View style={styles.menuContainer}>
-          <Link href = {"/profile" as Href} asChild>
+          {/* <Link href = {"/profile" as Href} asChild>
             <View style={styles.menuButton}>
               <ThemedText type="link" style={styles.menuText}>Profile</ThemedText>
+            </View>
+          </Link> */}
+          <Link href = {"/profile" as Href} asChild>
+            <View style={styles.menuButton}>
+                
             </View>
           </Link>
 
