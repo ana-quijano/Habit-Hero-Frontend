@@ -1,6 +1,4 @@
 import { Button } from "@/components/Button";
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
 import { colors } from "@/theme/colors"; // uses your theme
 import { spacing } from "@/theme/spacing";
 import { Href, Link } from "expo-router";
@@ -15,15 +13,6 @@ export default function HomeScreen() {
       resizeMode="cover"
     >
       <ScrollView contentContainerStyle={styles.scrollContainer} pointerEvents="box-none">
-        {/* Welcome Header */}
-        <ThemedView style={styles.header}>
-          <ThemedText type="title" style={styles.title}>
-            Welcome, Farmer!
-          </ThemedText>
-          <ThemedText type="subtitle" style={styles.subtitle}>
-            What would you like to grow today? 🌱
-          </ThemedText>
-        </ThemedView>
 
         {/* Avatar Section */}
         <View style={styles.avatarContainer}>
