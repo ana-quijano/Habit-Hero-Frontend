@@ -2,6 +2,7 @@
 export const colors = {
   primary: "#E0C068",   // wheat gold
   secondary: "#5C913B", // forest green
+  darksecondary: "#375723ff", //darker secondary color
   accent: "#6DC5DD",    // sky blue
   background: "#FAF3E0", // soft beige
   surface: "#F5E6CC",    // light wood

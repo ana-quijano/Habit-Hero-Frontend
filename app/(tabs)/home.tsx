@@ -1,3 +1,4 @@
+import { Button } from "@/components/Button";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { colors } from "@/theme/colors"; // uses your theme
@@ -13,7 +14,7 @@ export default function HomeScreen() {
       style={styles.background}
       resizeMode="cover"
     >
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+      <ScrollView contentContainerStyle={styles.scrollContainer} pointerEvents="box-none">
         {/* Welcome Header */}
         <ThemedView style={styles.header}>
           <ThemedText type="title" style={styles.title}>
@@ -35,53 +36,35 @@ export default function HomeScreen() {
 
         {/* Menu Buttons */}
         <View style={styles.menuContainer}>
-          {/* <Link href = {"/profile" as Href} asChild>
-            <View style={styles.menuButton}>
-              <ThemedText type="link" style={styles.menuText}>Profile</ThemedText>
-            </View>
-          </Link> */}
-          <Link href = {"/profile" as Href} asChild>
-            <View style={styles.menuButton}>
-                
-            </View>
+          {/* Profile */}
+          <Link href={"/profile" as Href} asChild>
+            <Button label="Profile" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 
-          <Link href = {"/habits" as Href} asChild>
-            <View style={styles.menuButton}>
-              <ThemedText type="link" style={styles.menuText}>Habits</ThemedText>
-            </View>
+          {/* Habits */}
+          <Link href={"/habits" as Href} asChild>
+            <Button label="Habits" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 
-          <Link href = {"/quests" as Href} asChild>
-            <View style={styles.menuButton}>
-              <ThemedText type="link" style={styles.menuText}>Habit Quest</ThemedText>
-            </View>
+          {/* Quests */}
+          <Link href={"/quests" as Href} asChild>
+            <Button label="Quests" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 
-          <Link href = {"/avatar" as Href} asChild>
-            <View style={styles.menuButton}>
-              <ThemedText type="link" style={styles.menuText}>Avatar</ThemedText>
-            </View>
+          {/* Avatar */}
+          <Link href={"/avatar" as Href} asChild>
+            <Button label="Avatar" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 
-          <Link href = {"/leaderboard" as Href} asChild>
-            <View style={styles.menuButton}>
-              <ThemedText type="link" style={styles.menuText}>Leaderboard</ThemedText>
-            </View>
+          {/* Leaderboard */}
+          <Link href={"/leaderboard" as Href} asChild>
+            <Button label="Leaderboard" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 
-          <Link href = {"/shop" as Href} asChild>
-            <View style={styles.menuButton}>
-              <ThemedText type="link" style={styles.menuText}>Shop</ThemedText>
-            </View>
+          {/* Shop */}
+          <Link href={"/shop" as Href} asChild>
+            <Button label="Shop" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
-        </View>
-
-        {/* Decorative Footer */}
-        <View style={styles.footerIcons}>
-          <Image source={require("@/assets/crops/Eggplant.png")} style={styles.icon} />
-          <Image source={require("@/assets/crops/Grape.png")} style={styles.icon} />
-          <Image source={require("@/assets/crops/Melon.png")} style={styles.icon} />
         </View>
       </ScrollView>
     </ImageBackground>
@@ -122,15 +105,15 @@ const styles = StyleSheet.create({
   menuContainer: {
     width: "85%",
     alignItems: "center",
-    gap: spacing.md,
+    gap: spacing.xl,
   },
   menuButton: {
-    backgroundColor: "#A6C48A",
+    backgroundColor: colors.primary,
     width: "100%",
     paddingVertical: 14,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: "#6D9152",
+    borderColor: colors.darksecondary,
     alignItems: "center",
   },
   menuText: {
