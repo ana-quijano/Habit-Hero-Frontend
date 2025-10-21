@@ -1,4 +1,5 @@
 import { AnimatedIntro } from "@/components/AnimatedIntro";
+import { textsizing } from "@/theme/textsizing";
 import { Href, Link } from "expo-router";
 import React, { useState } from "react";
 import { ImageBackground, Keyboard, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
@@ -103,6 +104,7 @@ export default function SignUpScreen() {
             label="Create Account"
             onPress={handleSignUp}
             style={styles.button}
+            textStyle={styles.smalltext}
           />
 
           {/* Bottom links */}
@@ -141,6 +143,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     borderColor: colors.accent,
     borderWidth: 2,
+  },
+  smalltext:{
+    fontSize: textsizing.md,
   },
   logo: {
     width: 100,

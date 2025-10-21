@@ -47,7 +47,10 @@ export const Button: React.FC<ButtonProps> = ({
       activeOpacity={0.8}
       disabled={disabled}
     >
-      <Text style={labelStyle}>{label}</Text>
+      <Text numberOfLines={1} ellipsizeMode="tail" style={labelStyle}>
+  {label}
+</Text>
+
     </TouchableOpacity>
   );
 };
@@ -78,7 +81,7 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: typography.fontFamilies.stardewbasic,
     fontWeight: typography.weights.bold,
-    fontSize: typography.sizes.medium,
+    fontSize: typography.sizes.xlarge,
     color: colors.textDark,
   },
 });
