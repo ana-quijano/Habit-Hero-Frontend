@@ -1,26 +1,78 @@
-import { AnimatedIntro } from "@/components/AnimatedIntro";
+import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
-import { ImageBackground, Keyboard, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
+import React from "react";
+import { Image, ImageBackground, StyleSheet, View } from "react-native";
 
-export default function AvatarScreen() {
+export default function AvatarPage() {
     return (
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-            <ImageBackground
-                source={require("../../assets/images/background.png")} // same farm background
-                style={styles.background}
-                resizeMode="cover"
-            >
-                <AnimatedIntro />
-                <View style={styles.scrollContainer}>
-                    {/* Subtitle */}
-                    <Typography variant="body" style={styles.subtitle}>
-                        Create an account to grow your habits 🌻
-                    </Typography>
+        <ImageBackground
+            source={require("@/assets/images/background2.png")}
+            style={styles.background}
+            resizeMode="cover"
+        >
+            <View style={styles.container}>
+
+                {/* Avatar Section */}
+                <View style={styles.avatarSection}>
+                    <Image
+                        source={require("@/assets/images/Dragon.png")}
+                        style={styles.avatar}
+                        resizeMode="contain"
+                    />
+                    <View style={styles.stats}>
+                        <Typography variant="subheader" bold>
+                            Dean the Dragon
+                        </Typography>
+                        <Typography variant="body" bold color={colors.textDark}>
+                            ❤️ 100%
+                        </Typography>
+                    </View>
                 </View>
-            </ImageBackground>
-        </TouchableWithoutFeedback>
+
+                {/* Status Bars */}
+                <View style={styles.statusContainer}>
+                    <View style={styles.statusRow}>
+                        <View style={styles.barOutline}>
+                            <View style={[styles.barFill, { width: "90%" }]} />
+                        </View>
+                        <Typography variant="caption" bold>
+                            HEALTH
+                        </Typography>
+                    </View>
+
+                    <View style={styles.statusRow}>
+                        <View style={styles.barOutline}>
+                            <View style={[styles.barFill, { width: "75%", backgroundColor: "#4CB9E7" }]} />
+                        </View>
+                        <Typography variant="caption" bold>
+                            HAPPINESS
+                        </Typography>
+                    </View>
+                </View>
+
+                {/* Inventory */}
+                <Typography variant="subheader" bold style={styles.inventoryTitle}>
+                    INVENTORY
+                </Typography>
+
+                <View style={styles.inventoryRow}>
+                    <Image source={require("@/assets/crops/Tomato.png")} style={styles.item} />
+                    <Image source={require("@/assets/crops/Red_Cabbage.png")} style={styles.item} />
+                    <Image source={require("@/assets/crops/Corn.png")} style={styles.item} />
+                    <Image source={require("@/assets/crops/Strawberry.png")} style={styles.item} />
+                    <Image source={require("@/assets/crops/Potato.png")} style={styles.item} />
+                </View>
+
+                {/* Create Button */}
+                <Button
+                    label="Create New"
+                    onPress={() => console.log("Create New Avatar")}
+                    style={styles.createButton}
+                />
+            </View>
+        </ImageBackground>
     );
 }
 
@@ -28,61 +80,70 @@ const styles = StyleSheet.create({
     background: {
         flex: 1,
     },
-    scrollContainer: {
-        flexGrow: 1,
+    container: {
         alignItems: "center",
         paddingVertical: spacing.xl,
-    },
-    header: {
-        marginBottom: spacing.lg,
-        alignItems: "center",
+        backgroundColor: "rgba(255, 255, 255, 0.6)",
+        justifyContent: "center",
+        alignContent:"center",
     },
     title: {
-        color: colors.textDark,
-        fontSize: 28,
-        textAlign: "center",
-    },
-    subtitle: {
-        color: "#6e5b3f",
-        marginTop: spacing.xs,
-        textAlign: "center",
-    },
-    avatarContainer: {
-        alignItems: "center",
         marginBottom: spacing.lg,
     },
-    avatar: {
-        width: 120,
-        height: 120,
-    },
-    menuContainer: {
+    avatarSection: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#BFE5A0",
+        borderRadius: 12,
+        padding: spacing.md,
+        marginBottom: spacing.lg,
         width: "85%",
-        alignItems: "center",
-        gap: spacing.md,
     },
-    menuButton: {
-        backgroundColor: colors.primary,
-        width: "100%",
-        paddingVertical: 14,
-        borderRadius: 10,
+    avatar: {
+        width: 100,
+        height: 100,
+        marginRight: spacing.md,
+    },
+    stats: {
+        flex: 1,
+    },
+    statusContainer: {
+        width: "80%",
+        marginBottom: spacing.lg,
+    },
+    statusRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginBottom: spacing.sm,
+        justifyContent: "space-between",
+    },
+    barOutline: {
+        flex: 1,
+        height: 14,
         borderWidth: 2,
-        borderColor: colors.darksecondary,
-        alignItems: "center",
+        borderColor: "#000",
+        backgroundColor: "#fff",
+        marginRight: spacing.sm,
     },
-    menuText: {
-        fontSize: 16,
-        color: "#3B3B3B",
-        textAlign: "center",
+    barFill: {
+        height: "100%",
+        backgroundColor: "#5CCF3E",
     },
-    footerIcons: {
+    inventoryTitle: {
+        marginBottom: spacing.sm,
+    },
+    inventoryRow: {
         flexDirection: "row",
         justifyContent: "center",
-        marginTop: spacing.xl,
-        gap: spacing.sm,
+        gap: spacing.md,
+        marginBottom: spacing.lg,
     },
-    icon: {
-        width: 40,
-        height: 40,
+    item: {
+        width: 50,
+        height: 50,
     },
-}
-);
+    createButton: {
+        width: "80%",
+        marginTop: spacing.md,
+    },
+});
