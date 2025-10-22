@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamilies.stardewtitle,
   },
   subheader: {
-    fontSize: typography.sizes.large,
+    fontSize: typography.sizes.xlarge,
     fontFamily: typography.fontFamilies.stardewbasic,
   },
   body: {

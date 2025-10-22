@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 // Simulate auth state (you'll replace this later)
-const isSignedIn = false; // set to true to test home redirect
+const isSignedIn = true; // set to true to test home redirect
 
 export default function Index() {
   useEffect(() => {

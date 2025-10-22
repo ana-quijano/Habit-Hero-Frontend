@@ -7,11 +7,15 @@ import { Image, ImageBackground, StyleSheet, View } from "react-native";
 
 export default function AvatarPage() {
     return (
+
         <ImageBackground
             source={require("@/assets/images/background2.png")}
             style={styles.background}
             resizeMode="cover"
         >
+            <View style={styles.box}>
+
+            </View>
             <View style={styles.container}>
 
                 {/* Avatar Section */}
@@ -44,7 +48,7 @@ export default function AvatarPage() {
 
                     <View style={styles.statusRow}>
                         <View style={styles.barOutline}>
-                            <View style={[styles.barFill, { width: "75%", backgroundColor: "#4CB9E7" }]} />
+                            <View style={[styles.barFill, { width: "75%", backgroundColor: "#45af41ff" }]} />
                         </View>
                         <Typography variant="caption" bold>
                             HAPPINESS
@@ -85,10 +89,14 @@ const styles = StyleSheet.create({
         paddingVertical: spacing.xl,
         backgroundColor: "rgba(255, 255, 255, 0.6)",
         justifyContent: "center",
-        alignContent:"center",
     },
     title: {
         marginBottom: spacing.lg,
+    },
+    box: {
+        alignItems: "flex-start",
+        width: 200,
+        height:200,
     },
     avatarSection: {
         flexDirection: "row",
@@ -127,7 +135,7 @@ const styles = StyleSheet.create({
     },
     barFill: {
         height: "100%",
-        backgroundColor: "#5CCF3E",
+        backgroundColor: "#c20b0bff",
     },
     inventoryTitle: {
         marginBottom: spacing.sm,
