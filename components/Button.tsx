@@ -47,9 +47,16 @@ export const Button: React.FC<ButtonProps> = ({
       activeOpacity={0.8}
       disabled={disabled}
     >
-      <Text numberOfLines={1} ellipsizeMode="tail" style={labelStyle}>
-  {label}
-</Text>
+      <Text
+        //style={styles.label}
+        adjustsFontSizeToFit
+        ellipsizeMode="tail"
+        style={labelStyle}
+        numberOfLines={1}
+        minimumFontScale={0.6}
+      >
+        {label}
+      </Text>
 
     </TouchableOpacity>
   );

@@ -1,10 +1,14 @@
 import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
+import { colors } from "@/theme/colors";
 import React, { useEffect, useState } from "react";
 import {
+    ActivityIndicator,
     Alert,
     FlatList,
+    ImageBackground,
     Modal,
+    RefreshControl,
     StyleSheet,
     TextInput,
     TouchableOpacity,
@@ -14,180 +18,326 @@ import {
 const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
 
 interface Habit {
-  intHabitId: number;
-  strHabit: string;
-  strDescription: string;
+    intHabitId: number;
+    strHabit: string;
+    strDescription: string;
 }
 
 export default function HabitsPage() {
-  const [habits, setHabits] = useState<Habit[]>([]);
-  const [selectedHabit, setSelectedHabit] = useState<Habit | null>(null);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [editName, setEditName] = useState("");
-  const [editDescription, setEditDescription] = useState("");
+    const [habits, setHabits] = useState<Habit[]>([]);
+    const [selectedHabit, setSelectedHabit] = useState<Habit | null>(null);
+    const [modalVisible, setModalVisible] = useState(false);
+    const [addModalVisible, setAddModalVisible] = useState(false);
+    const [editing, setEditing] = useState(false);
+    const [editName, setEditName] = useState("");
+    const [editDescription, setEditDescription] = useState("");
+    const [newHabitName, setNewHabitName] = useState("");
+    const [newHabitDescription, setNewHabitDescription] = useState("");
+    const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
 
-  // Fetch habits for a given user
-  const fetchHabits = async () => {
-    try {
-      const response = await fetch(`${baseUrl}/api/habits/user/1`); // replace 1 with logged-in user ID
-      if (!response.ok) throw new Error("Failed to fetch habits");
-      const data = await response.json();
-      setHabits(data);
-    } catch (error: any) {
-      Alert.alert("Error", error.message);
-    }
-  };
+    const fetchHabits = async () => {
+        try {
+            setLoading(true);
+            const response = await fetch(`${baseUrl}/api/menu/1`, {
+                method: "GET",
+            });
+            if (!response.ok) throw new Error("Failed to fetch habits");
 
-  useEffect(() => {
-    fetchHabits();
-  }, []);
+            const data = await response.json();
 
-  const handleOpenHabit = (habit: Habit) => {
-    setSelectedHabit(habit);
-    setEditName(habit.strHabit);
-    setEditDescription(habit.strDescription);
-    setModalVisible(true);
-    setEditing(false);
-  };
+            // ✅ Fix: Extract habits array from response
+            if (data && Array.isArray(data.habits)) {
+                setHabits(data.habits);
+            } else {
+                setHabits([]);
+            }
+        } catch (error: any) {
+            Alert.alert("Error", error.message);
+            setHabits([]);
+        } finally {
+            setLoading(false);
+        }
+    };
 
-  const handleDeleteHabit = async () => {
-    if (!selectedHabit) return;
-    try {
-      await fetch(`${baseUrl}/api/habits/delete/${selectedHabit.intHabitId}`, {
-        method: "DELETE",
-      });
-      setModalVisible(false);
-      fetchHabits();
-    } catch (error: any) {
-      Alert.alert("Error", error.message);
-    }
-  };
 
-  const handleSaveEdit = async () => {
-    if (!selectedHabit) return;
-    try {
-      await fetch(`${baseUrl}/api/habits/update/${selectedHabit.intHabitId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          strHabit: editName,
-          strDescription: editDescription,
-        }),
-      });
-      setModalVisible(false);
-      fetchHabits();
-    } catch (error: any) {
-      Alert.alert("Error", error.message);
-    }
-  };
+    useEffect(() => {
+        fetchHabits();
+    }, []);
 
-  const renderItem = ({ item }: { item: Habit }) => (
-    <TouchableOpacity
-      style={styles.habitItem}
-      onPress={() => handleOpenHabit(item)}
-    >
-      <Typography variant="subheader" bold>
-        {item.strHabit}
-      </Typography>
-      <Typography variant="body" color="#666">
-        {item.strDescription}
-      </Typography>
-    </TouchableOpacity>
-  );
+    const handleOpenHabit = (habit: Habit) => {
+        setSelectedHabit(habit);
+        setEditName(habit.strHabit);
+        setEditDescription(habit.strDescription);
+        setModalVisible(true);
+        setEditing(false);
+    };
 
-  return (
-    <View style={styles.container}>
-      <Typography variant="header" bold>
-        Your Habits 🌱
-      </Typography>
+    const onRefresh = async () => {
+        setRefreshing(true);
+        await fetchHabits(); // your existing fetch logic
+        setRefreshing(false);
+    };
 
-      <FlatList
-        data={habits}
-        renderItem={renderItem}
-        keyExtractor={(item) => item.intHabitId.toString()}
-        contentContainerStyle={styles.list}
-      />
+    const handleDeleteHabit = async () => {
+        if (!selectedHabit) return;
+        try {
+            await fetch(`${baseUrl}/api/habits/delete/${selectedHabit.intHabitId}`, {
+                method: "DELETE",
+            });
+            setModalVisible(false);
+            fetchHabits();
+        } catch (error: any) {
+            Alert.alert("Error", error.message);
+        }
+    };
 
-      {/* Habit Modal */}
-      <Modal
-        visible={modalVisible}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setModalVisible(false)}
-      >
-        <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
-            {editing ? (
-              <>
-                <TextInput
-                  value={editName}
-                  onChangeText={setEditName}
-                  style={styles.input}
-                  placeholder="Habit name"
-                />
-                <TextInput
-                  value={editDescription}
-                  onChangeText={setEditDescription}
-                  style={[styles.input, { height: 80 }]}
-                  placeholder="Description"
-                  multiline
-                />
-                <Button label="Save" onPress={handleSaveEdit} />
-              </>
-            ) : (
-              <>
-                <Typography variant="header">{selectedHabit?.strHabit}</Typography>
-                <Typography variant="body">{selectedHabit?.strDescription}</Typography>
-                <View style={styles.modalButtons}>
-                  <Button label="Edit" onPress={() => setEditing(true)} />
-                  <Button label="Delete" onPress={handleDeleteHabit} />
-                  <Button label="Close" onPress={() => setModalVisible(false)} />
-                </View>
-              </>
-            )}
-          </View>
-        </View>
-      </Modal>
-    </View>
-  );
+    const handleSaveEdit = async () => {
+        if (!selectedHabit) return;
+        try {
+            await fetch(`${baseUrl}/api/habits/update/${selectedHabit.intHabitId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    strHabit: editName,
+                    strDescription: editDescription,
+                }),
+            });
+            setModalVisible(false);
+            fetchHabits();
+        } catch (error: any) {
+            Alert.alert("Error", error.message);
+        }
+    };
+
+    const handleAddHabit = async () => {
+        const name = newHabitName.trim();
+        const desc = (newHabitDescription ?? "").trim();
+
+        if (!name) {
+            Alert.alert("Error", "Please enter a habit name");
+            return;
+        }
+
+        try {
+            setLoading?.(true);
+
+            // TODO: Replace with actual logged-in user's ID
+            const userId = 1;
+
+            // Build your URL safely with proper encoding
+            const url = `${baseUrl}/api/habits/${encodeURIComponent(
+                userId.toString()
+            )}/${encodeURIComponent(name)}/${encodeURIComponent(desc || "-")}`;
+
+            console.log("📡 Creating habit via:", url);
+
+            const response = await fetch(url, { method: "GET" });
+            const message = await response.text();
+
+            if (!response.ok) {
+                throw new Error(message || "Failed to create habit");
+            }
+
+            // Reset modal & refresh list
+            setAddModalVisible(false);
+            setNewHabitName("");
+            setNewHabitDescription("");
+            await fetchHabits?.();
+
+            Alert.alert("Success", "Habit created successfully!");
+        } catch (error: any) {
+            Alert.alert("Error", error.message ?? "Unknown error");
+        } finally {
+            setLoading?.(false);
+        }
+    };
+
+
+    const renderItem = ({ item }: { item: Habit }) => (
+        <TouchableOpacity
+            style={styles.habitItem}
+            onPress={() => handleOpenHabit(item)}
+        >
+            <Typography variant="subheader" bold>
+                {item.strHabit}
+            </Typography>
+            <Typography variant="body" color="#666">
+                {item.strDescription}
+            </Typography>
+        </TouchableOpacity>
+    );
+
+    return (
+        <ImageBackground
+            source={require("@/assets/images/background3.png")}
+            style={styles.background}
+            resizeMode="cover"
+        >
+            <View style={styles.container}>
+                <Typography variant="header" bold>
+                    Your Habits
+                </Typography>
+
+                {loading ? (
+                    <ActivityIndicator size="large" color="#4CAF50" style={{ marginTop: 40 }} />
+                ) : habits.length === 0 ? (
+                    <View style={styles.emptyContainer}>
+                        <Typography variant="body" color="#777">
+                            You don’t have any habits yet.
+                        </Typography>
+                        <Typography variant="body" color="#777" style={{ marginBottom: 16 }}>
+                            Tap below to create your first one!
+                        </Typography>
+                        <Button label="Add Habit" onPress={() => setAddModalVisible(true)} />
+                    </View>
+                ) : (
+                    <>
+                        <FlatList
+                            data={habits}
+                            renderItem={renderItem}
+                            keyExtractor={(item) => item.intHabitId.toString()}
+                            contentContainerStyle={styles.list}
+                            refreshControl={
+                                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+                            }
+                        />
+                        <Button label="Add Habit" onPress={() => setAddModalVisible(true)} />
+                    </>
+                )}
+
+                {/* View/Edit Habit Modal */}
+                <Modal
+                    visible={modalVisible}
+                    animationType="slide"
+                    transparent={true}
+                    onRequestClose={() => setModalVisible(false)}
+                >
+                    <View style={styles.modalContainer}>
+                        <View style={styles.modalContent}>
+                            {editing ? (
+                                <>
+                                    <TextInput
+                                        value={editName}
+                                        onChangeText={setEditName}
+                                        style={styles.input}
+                                        placeholder="Habit name"
+                                    />
+                                    <TextInput
+                                        value={editDescription}
+                                        onChangeText={setEditDescription}
+                                        style={[styles.input, { height: 80 }]}
+                                        placeholder="Description"
+                                        multiline
+                                    />
+                                    <Button label="Save" onPress={handleSaveEdit} />
+                                </>
+                            ) : (
+                                <>
+                                    <Typography variant="header">{selectedHabit?.strHabit}</Typography>
+                                    <Typography variant="body">{selectedHabit?.strDescription}</Typography>
+                                    <View style={styles.modalButtons}>
+                                        <View style={styles.modalButtons}>
+                                            <View style={styles.modalButtonWrapper}>
+                                                <Button label="Edit" onPress={() => setEditing(true)} />
+                                            </View>
+                                            <View style={styles.modalButtonWrapper}>
+                                                <Button label="Delete" onPress={handleDeleteHabit} />
+                                            </View>
+                                            <View style={styles.modalButtonWrapper}>
+                                                <Button label="Close" onPress={() => setModalVisible(false)} />
+                                            </View>
+                                        </View>
+
+                                    </View>
+                                </>
+                            )}
+                        </View>
+                    </View>
+                </Modal>
+
+                {/* Add Habit Modal */}
+                <Modal
+                    visible={addModalVisible}
+                    animationType="slide"
+                    transparent={true}
+                    onRequestClose={() => setAddModalVisible(false)}
+                >
+                    <View style={styles.modalContainer}>
+                        <View style={styles.modalContent}>
+                            <Typography variant="header" bold>
+                                Add New Habit
+                            </Typography>
+                            <TextInput
+                                value={newHabitName}
+                                onChangeText={setNewHabitName}
+                                style={styles.input}
+                                placeholder="Habit name"
+                            />
+                            <TextInput
+                                value={newHabitDescription}
+                                onChangeText={setNewHabitDescription}
+                                style={[styles.input, { height: 80 }]}
+                                placeholder="Description (optional)"
+                                multiline
+                            />
+                            <Button label="Add" onPress={handleAddHabit} />
+                            <Button label="Cancel" onPress={() => setAddModalVisible(false)} />
+                        </View>
+                    </View>
+                </Modal>
+            </View>
+        </ImageBackground>
+    );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F9F9F9", padding: 20 },
-  list: { paddingBottom: 30 },
-  habitItem: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 15,
-    marginVertical: 8,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  modalContainer: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalContent: {
-    backgroundColor: "#fff",
-    padding: 20,
-    borderRadius: 16,
-    width: "85%",
-  },
-  input: {
-    borderColor: "#ccc",
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 10,
-    marginVertical: 8,
-  },
-  modalButtons: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 10,
-  },
+    container: { flex: 1, paddingHorizontal: 40, paddingVertical: 70 },
+    list: { paddingBottom: 30 },
+    background: {
+        flex: 1,
+    },
+    habitItem: {
+        backgroundColor: colors.habitListPurple,
+        borderRadius: 12,
+        padding: 15,
+        marginVertical: 8,
+        shadowColor: "#000",
+        shadowOpacity: 0.1,
+        shadowRadius: 3,
+        elevation: 2,
+    },
+    emptyContainer: {
+        alignItems: "center",
+        marginTop: 60,
+    },
+    modalContainer: {
+        flex: 1,
+        backgroundColor: "rgba(0,0,0,0.4)",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    modalContent: {
+        backgroundColor: "#fff",
+        padding: 20,
+        borderRadius: 16,
+        width: "85%",
+    },
+    input: {
+        borderColor: "#ccc",
+        borderWidth: 1,
+        borderRadius: 10,
+        padding: 10,
+        marginVertical: 8,
+    },
+    modalButtons: {
+        flexDirection: "column",
+        alignItems: "stretch",
+        marginTop: 12,
+    },
+    modalButtonWrapper: {
+        width: "100%",
+        marginVertical: 5,
+    },
+
 });

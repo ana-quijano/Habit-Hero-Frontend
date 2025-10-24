@@ -18,17 +18,7 @@ export default function SignUpScreen() {
     try {
       const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net"
       //const baseUrl = "http://192.168.137.1:7098"
-      // 🔍 Test basic internet connectivity first
-      try {
-        const googleTest = await fetch("https://google.com");
-        console.log("✅ Fetch to Google OK:", googleTest.status);
-      } catch (e) {
-        console.log("❌ Google fetch failed:", e);
-        alert("Google test failed — your device can't make HTTPS requests from Expo Go.");
-        return; // stop here if even Google fails
-      }
 
-      // 🔹 Now your actual signup call
       const url = `${baseUrl}/api/dashboard/signup/${encodeURIComponent(
         username
       )}/${encodeURIComponent(email)}/${encodeURIComponent(
