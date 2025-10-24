@@ -3,7 +3,7 @@ import { colors } from "@/theme/colors"; // uses your theme
 import { spacing } from "@/theme/spacing";
 import { Href, Link } from "expo-router";
 import React from "react";
-import { Image, ImageBackground, ScrollView, StyleSheet, View } from "react-native";
+import { ImageBackground, ScrollView, StyleSheet, View } from "react-native";
 
 export default function HomeScreen() {
   return (
@@ -12,19 +12,12 @@ export default function HomeScreen() {
       style={styles.background}
       resizeMode="cover"
     >
-      <ScrollView contentContainerStyle={styles.scrollContainer} pointerEvents="box-none">
-
-        {/* Avatar Section */}
-        <View style={styles.avatarContainer}>
-          <Image
-            source={require("@/assets/images/player.png")}
-            style={styles.avatar}
-            resizeMode="contain"
-          />
-        </View>
+      <ScrollView contentContainerStyle={styles.scrollContainer} pointerEvents="box-none"> 
 
         {/* Menu Buttons */}
         <View style={styles.menuContainer}>
+          <View style={styles.icon}>
+          </View>
           {/* Profile */}
           <Link href={"/profile" as Href} asChild>
             <Button label="Profile" onPress={() => { }} variant="primary" style={styles.menuButton} />
@@ -94,12 +87,12 @@ const styles = StyleSheet.create({
   menuContainer: {
     width: "85%",
     alignItems: "center",
-    gap: spacing.xl,
+    gap: 40,
   },
   menuButton: {
     backgroundColor: colors.primary,
     width: "100%",
-    paddingVertical: 14,
+    paddingVertical: 25,
     borderRadius: 10,
     borderWidth: 2,
     borderColor: colors.darksecondary,
@@ -118,6 +111,6 @@ const styles = StyleSheet.create({
   },
   icon: {
     width: 40,
-    height: 40,
+    height: 60,
   },
 });

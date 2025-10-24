@@ -11,12 +11,14 @@ type TextVariant =
   | "body"
   | "caption"
   | "button"
+  | "bodylarge"
   | "title";
 
 interface TypographyProps extends TextProps {
   variant?: TextVariant;
   color?: string;
   bold?: boolean;
+  size?: number;
   children: React.ReactNode;
 }
 
@@ -24,6 +26,7 @@ export const Typography: React.FC<TypographyProps> = ({
   variant = "body",
   color = colors.textDark,
   bold = false,
+  size,
   children,
   style,
   ...rest
@@ -39,7 +42,7 @@ export const Typography: React.FC<TypographyProps> = ({
       style={[
         styles.base,
         variantStyle,
-        { color, fontWeight: weight },
+        { color, fontWeight: weight, fontSize: size ?? variantStyle.fontSize  },
         style,
       ]}
     >
@@ -57,11 +60,15 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamilies.stardewtitle,
   },
   subheader: {
-    fontSize: typography.sizes.large,
+    fontSize: typography.sizes.xlarge,
     fontFamily: typography.fontFamilies.stardewbasic,
   },
   body: {
     fontSize: typography.sizes.medium,
+    fontFamily: typography.fontFamilies.stardewbasic,
+  },
+  bodylarge: {
+    fontSize: typography.sizes.large,
     fontFamily: typography.fontFamilies.stardewbasic,
   },
   caption: {

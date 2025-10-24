@@ -69,6 +69,10 @@ export default function SignInScreen() {
             </Link>
           </View>
         </View>
+        <Button 
+          label="Home"
+          onPress={() => router.replace("/(tabs)/home")}
+        />
       </ImageBackground>
     </TouchableWithoutFeedback>
   );

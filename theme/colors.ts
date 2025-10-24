@@ -6,8 +6,9 @@ export const colors = {
   accent: "#6DC5DD",    // sky blue
   background: "#FAF3E0", // soft beige
   surface: "#F5E6CC",    // light wood
-  textDark: "#3B2F2F",
+  textDark: "#1f1818ff",
   textLight: "#FFFFFF",
   error: "#D9534F",
   success: "#5CB85C",
+  lightGreenBackground: "#bcf196ff",
 };
