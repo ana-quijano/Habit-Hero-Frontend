@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     habitItem: {
-        backgroundColor: colors.habitListPurple,
+        backgroundColor: colors.background,
         borderRadius: 12,
         padding: 15,
         marginVertical: 8,

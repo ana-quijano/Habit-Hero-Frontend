@@ -11,5 +11,4 @@ export const colors = {
   error: "#D9534F",
   success: "#5CB85C",
   lightGreenBackground: "#bcf196ff",
-  habitListPurple: "#ede8d0"
 };
