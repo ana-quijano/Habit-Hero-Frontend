@@ -1,6 +1,7 @@
 import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
 import { colors } from "@/theme/colors";
+import Checkbox from "expo-checkbox";
 import React, { useEffect, useState } from "react";
 import {
     ActivityIndicator,
@@ -35,23 +36,17 @@ export default function HabitsPage() {
     const [newHabitDescription, setNewHabitDescription] = useState("");
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [completed, setCompleted] = useState<number[]>([]); // ✅ track completed habits
+    const [points, setPoints] = useState<number>(0); // ✅ user points
 
     const fetchHabits = async () => {
         try {
             setLoading(true);
-            const response = await fetch(`${baseUrl}/api/menu/1`, {
-                method: "GET",
-            });
+            const response = await fetch(`${baseUrl}/api/menu/1`, { method: "GET" });
             if (!response.ok) throw new Error("Failed to fetch habits");
-
             const data = await response.json();
-
-            // ✅ Fix: Extract habits array from response
-            if (data && Array.isArray(data.habits)) {
-                setHabits(data.habits);
-            } else {
-                setHabits([]);
-            }
+            if (data && Array.isArray(data.habits)) setHabits(data.habits);
+            else setHabits([]);
         } catch (error: any) {
             Alert.alert("Error", error.message);
             setHabits([]);
@@ -60,10 +55,21 @@ export default function HabitsPage() {
         }
     };
 
-
     useEffect(() => {
         fetchHabits();
     }, []);
+
+    const handleCheckHabit = (habitId: number) => {
+        if (completed.includes(habitId)) {
+            // uncheck
+            setCompleted((prev) => prev.filter((id) => id !== habitId));
+            setPoints((prev) => Math.max(prev - 10, 0)); // remove 10 points
+        } else {
+            // check
+            setCompleted((prev) => [...prev, habitId]);
+            setPoints((prev) => prev + 10); // add 10 points
+        }
+    };
 
     const handleOpenHabit = (habit: Habit) => {
         setSelectedHabit(habit);
@@ -75,7 +81,7 @@ export default function HabitsPage() {
 
     const onRefresh = async () => {
         setRefreshing(true);
-        await fetchHabits(); // your existing fetch logic
+        await fetchHabits();
         setRefreshing(false);
     };
 
@@ -113,60 +119,56 @@ export default function HabitsPage() {
     const handleAddHabit = async () => {
         const name = newHabitName.trim();
         const desc = (newHabitDescription ?? "").trim();
-
         if (!name) {
             Alert.alert("Error", "Please enter a habit name");
             return;
         }
-
         try {
-            setLoading?.(true);
-
-            // TODO: Replace with actual logged-in user's ID
+            setLoading(true);
             const userId = 1;
-
-            // Build your URL safely with proper encoding
             const url = `${baseUrl}/api/habits/${encodeURIComponent(
                 userId.toString()
             )}/${encodeURIComponent(name)}/${encodeURIComponent(desc || "-")}`;
-
-            console.log("📡 Creating habit via:", url);
-
             const response = await fetch(url, { method: "GET" });
             const message = await response.text();
-
-            if (!response.ok) {
-                throw new Error(message || "Failed to create habit");
-            }
-
-            // Reset modal & refresh list
+            if (!response.ok) throw new Error(message || "Failed to create habit");
             setAddModalVisible(false);
             setNewHabitName("");
             setNewHabitDescription("");
-            await fetchHabits?.();
-
+            await fetchHabits();
             Alert.alert("Success", "Habit created successfully!");
         } catch (error: any) {
             Alert.alert("Error", error.message ?? "Unknown error");
         } finally {
-            setLoading?.(false);
+            setLoading(false);
         }
     };
 
-
-    const renderItem = ({ item }: { item: Habit }) => (
-        <TouchableOpacity
-            style={styles.habitItem}
-            onPress={() => handleOpenHabit(item)}
-        >
-            <Typography variant="subheader" bold>
-                {item.strHabit}
-            </Typography>
-            <Typography variant="body" color="#666">
-                {item.strDescription}
-            </Typography>
-        </TouchableOpacity>
-    );
+    const renderItem = ({ item }: { item: Habit }) => {
+        const isChecked = completed.includes(item.intHabitId);
+        return (
+            <View style={styles.habitItem}>
+                <View style={styles.habitRow}>
+                    <Checkbox
+                        value={isChecked}
+                        onValueChange={() => handleCheckHabit(item.intHabitId)}
+                        color={isChecked ? "#4CAF50" : undefined}
+                    />
+                    <TouchableOpacity
+                        style={{ flex: 1, marginLeft: 10 }}
+                        onPress={() => handleOpenHabit(item)}
+                    >
+                        <Typography variant="subheader" bold>
+                            {item.strHabit}
+                        </Typography>
+                        <Typography variant="body" color="#666">
+                            {item.strDescription}
+                        </Typography>
+                    </TouchableOpacity>
+                </View>
+            </View>
+        );
+    };
 
     return (
         <ImageBackground
@@ -175,9 +177,17 @@ export default function HabitsPage() {
             resizeMode="cover"
         >
             <View style={styles.container}>
-                <Typography variant="header" bold>
-                    Your Habits
-                </Typography>
+                {/* Header with points */}
+                <View style={styles.headerRow}>
+                    <Typography variant="header" bold>
+                        Your Habits
+                    </Typography>
+                    <View style={styles.pointsBox}>
+                        <Typography variant="subheader" bold color="#fff">
+                            ⭐ {points}
+                        </Typography>
+                    </View>
+                </View>
 
                 {loading ? (
                     <ActivityIndicator size="large" color="#4CAF50" style={{ marginTop: 40 }} />
@@ -206,6 +216,7 @@ export default function HabitsPage() {
                     </>
                 )}
 
+                {/* Existing modals remain unchanged below */}
                 {/* View/Edit Habit Modal */}
                 <Modal
                     visible={modalVisible}
@@ -237,18 +248,15 @@ export default function HabitsPage() {
                                     <Typography variant="header">{selectedHabit?.strHabit}</Typography>
                                     <Typography variant="body">{selectedHabit?.strDescription}</Typography>
                                     <View style={styles.modalButtons}>
-                                        <View style={styles.modalButtons}>
-                                            <View style={styles.modalButtonWrapper}>
-                                                <Button label="Edit" onPress={() => setEditing(true)} />
-                                            </View>
-                                            <View style={styles.modalButtonWrapper}>
-                                                <Button label="Delete" onPress={handleDeleteHabit} />
-                                            </View>
-                                            <View style={styles.modalButtonWrapper}>
-                                                <Button label="Close" onPress={() => setModalVisible(false)} />
-                                            </View>
+                                        <View style={styles.modalButtonWrapper}>
+                                            <Button label="Edit" onPress={() => setEditing(true)} />
                                         </View>
-
+                                        <View style={styles.modalButtonWrapper}>
+                                            <Button label="Delete" onPress={handleDeleteHabit} />
+                                        </View>
+                                        <View style={styles.modalButtonWrapper}>
+                                            <Button label="Close" onPress={() => setModalVisible(false)} />
+                                        </View>
                                     </View>
                                 </>
                             )}
@@ -294,8 +302,18 @@ export default function HabitsPage() {
 const styles = StyleSheet.create({
     container: { flex: 1, paddingHorizontal: 40, paddingVertical: 70 },
     list: { paddingBottom: 30 },
-    background: {
-        flex: 1,
+    background: { flex: 1 },
+    headerRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 10,
+    },
+    pointsBox: {
+        backgroundColor: colors.secondary,
+        borderRadius: 10,
+        paddingVertical: 5,
+        paddingHorizontal: 12,
     },
     habitItem: {
         backgroundColor: colors.background,
@@ -306,6 +324,10 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.1,
         shadowRadius: 3,
         elevation: 2,
+    },
+    habitRow: {
+        flexDirection: "row",
+        alignItems: "center",
     },
     emptyContainer: {
         alignItems: "center",
@@ -339,5 +361,4 @@ const styles = StyleSheet.create({
         width: "100%",
         marginVertical: 5,
     },
-
 });
