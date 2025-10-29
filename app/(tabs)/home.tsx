@@ -1,31 +1,46 @@
 import { Button } from "@/components/Button";
+import { Typography } from "@/components/Typography";
 import { colors } from "@/theme/colors"; // uses your theme
 import { spacing } from "@/theme/spacing";
-import { Href, Link } from "expo-router";
+import { Href, Link, useLocalSearchParams } from "expo-router";
 import React from "react";
 import { ImageBackground, ScrollView, StyleSheet, View } from "react-native";
 
+
+
 export default function HomeScreen() {
+
+  const { userId, username } = useLocalSearchParams<{ userId?: string; username?: string }>();
+
   return (
     <ImageBackground
       source={require("@/assets/images/background.png")}
       style={styles.background}
       resizeMode="cover"
     >
-      <ScrollView contentContainerStyle={styles.scrollContainer} pointerEvents="box-none"> 
+    
+      <ScrollView contentContainerStyle={styles.scrollContainer} pointerEvents="box-none">        
 
         {/* Menu Buttons */}
         <View style={styles.menuContainer}>
           <View style={styles.icon}>
           </View>
+
+          <Typography variant="header" bold style={{ marginTop: 1 }}>
+            Hello, {username ?? "Hero"}!
+          </Typography>
+
           {/* Profile */}
           <Link href={"/profile" as Href} asChild>
             <Button label="Profile" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 
           {/* Habits */}
-          <Link href={"/habits" as Href} asChild>
+          {/* <Link href={"/habits" as Href} asChild>
             <Button label="Habits" onPress={() => { }} variant="primary" style={styles.menuButton} />
+          </Link> */}
+          <Link href={{ pathname: "/habits", params: { userId: userId } }} asChild>
+            <Button label="Habits" onPress={() => {}} variant="primary" style={styles.menuButton} />
           </Link>
 
           {/* Quests */}

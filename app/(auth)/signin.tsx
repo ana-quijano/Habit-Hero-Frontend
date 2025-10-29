@@ -13,14 +13,42 @@ export default function SignInScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  // (Eventually you’ll validate credentials here)
-  const handleSignIn = () => {
-    // (Eventually you’ll validate credentials here)
-    if (email && password) {
-      // Example: after successful sign-in
-      router.replace("/(tabs)/home");
-    } else {
+  // const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+  const baseUrl = "http://10.172.40.154:7098";
+
+  const handleSignIn = async () => {
+    if (!email || !password) {
       alert("Please enter both email and password.");
+      return;
+    }
+
+    try {
+      const response = await fetch(`${baseUrl}/api/dashboard/signin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          StrEmail: email,
+          StrPassword: password,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorMessage = await response.text();
+        throw new Error(errorMessage || "Invalid email or password");
+      }
+
+      const data = await response.json();
+      console.log("✅ Sign-in success:", data);
+
+      router.replace({
+        pathname: "/(tabs)/home",
+        params: { 
+          userId: String(data.intUserId),
+          username: data.strUsername
+         },
+      });
+    } catch (error: any) {
+      alert(error.message || "Something went wrong while signing in.");
     }
   };
 

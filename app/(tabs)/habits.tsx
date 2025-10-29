@@ -1,6 +1,7 @@
 import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
 import { colors } from "@/theme/colors";
+import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
     ActivityIndicator,
@@ -15,8 +16,8 @@ import {
     View,
 } from "react-native";
 
-const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-
+// const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+const baseUrl = "http://10.172.40.154:7098";
 interface Habit {
     intHabitId: number;
     strHabit: string;
@@ -35,11 +36,14 @@ export default function HabitsPage() {
     const [newHabitDescription, setNewHabitDescription] = useState("");
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const { userId } = useLocalSearchParams<{ userId: string }>();
+
+    const numericUserId = parseInt(userId || "0", 10);
 
     const fetchHabits = async () => {
         try {
             setLoading(true);
-            const response = await fetch(`${baseUrl}/api/menu/1`, {
+            const response = await fetch(`${baseUrl}/api/menu/${numericUserId}`, {
                 method: "GET",
             });
             if (!response.ok) throw new Error("Failed to fetch habits");
