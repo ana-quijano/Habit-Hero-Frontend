@@ -20,7 +20,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: Colors[colorScheme ?? "light"].tint,
         tabBarInactiveTintColor: "#555",
         tabBarStyle: {
-          backgroundColor: colors.background,
+          backgroundColor: colors.textDark,
           borderTopColor: "#000",
           borderTopWidth: 2,
           height: 65,
