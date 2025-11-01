@@ -4,12 +4,12 @@ import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import React, { useState } from "react";
 import {
-    Image,
-    ImageBackground,
-    Modal,
-    StyleSheet,
-    TouchableOpacity,
-    View,
+  Image,
+  ImageBackground,
+  Modal,
+  StyleSheet,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -27,7 +27,7 @@ export default function ProfilePage() {
       <View style={styles.container}>
         {/* Header */}
         <Typography variant="header" bold style={styles.headerText}>
-          ACCOUNT
+          PROFILE
         </Typography>
 
         {/* Avatar */}
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   avatarBox: {
-    backgroundColor: "#A6D67A",
+    backgroundColor: colors.lightGreenBackground,
     borderRadius: 10,
     padding: spacing.md,
     marginBottom: spacing.lg,
@@ -147,9 +147,9 @@ const styles = StyleSheet.create({
     height: 120,
   },
   button: {
-    width: "70%",
-    backgroundColor: "#A6D67A",
-    marginVertical: spacing.xs,
+    width: "80%",
+    backgroundColor: colors.primary,
+    marginVertical: spacing.md,
   },
   modalOverlay: {
     flex: 1,
