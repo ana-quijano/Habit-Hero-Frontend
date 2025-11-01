@@ -6,19 +6,18 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-    Alert,
-    Animated,
-    Image,
-    ImageBackground,
-    Modal,
-    PanResponder,
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  Animated,
+  Image,
+  ImageBackground,
+  Modal,
+  PanResponder,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -95,7 +94,7 @@ export default function AvatarPage() {
   const loadInventory = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`${baseUrl}/api/avatar/getInventory`);
+      const res = await fetch(`${baseUrl}/api/avatar/getInventory/1`);
       // Expecting: { items: [{ id, name, slug }, ...] }
       const data = await res.json();
       setInventory(Array.isArray(data?.items) ? data.items : []);
@@ -151,7 +150,7 @@ export default function AvatarPage() {
             }).start();
             setDraggingItem(item);
             dragPos.setValue({ x: gesture.x0 - dragSize / 2, y: gesture.y0 - dragSize / 2 });
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
           },
           onPanResponderMove: (_evt, gesture) => {
             // Update overlay position
@@ -180,14 +179,14 @@ export default function AvatarPage() {
               // optimistic remove
               setInventory((prev) => prev.filter((i) => i.id !== consumedId));
               animateEat();
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => { });
 
               // Optional backend call (uncomment + implement server route)
               // fetch(`${baseUrl}/api/avatar/feed/${consumedId}`, { method: 'POST' })
               //   .catch(() => setInventory((prev) => [...prev, item])); // rollback on error
             } else {
               // Snap back visually by just clearing overlay; item remains in slot
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
             }
           },
           onPanResponderTerminate: () => {
@@ -208,6 +207,9 @@ export default function AvatarPage() {
           const item = inventory[idx];
           const key = item ? String(item.id) : `empty-${idx}`;
 
+          // Always call the hook, even if item is undefined.
+          const pan = useItemDrag(item ?? { id: key, name: "", slug: "" });
+
           if (!item) {
             return (
               <TouchableOpacity
@@ -224,12 +226,10 @@ export default function AvatarPage() {
             );
           }
 
-          const pan = useItemDrag(item);
           const src = ITEM_ASSETS[item.slug] ?? FALLBACK_ASSET;
 
           return (
             <View key={key} style={styles.filledSlot}>
-              {/* The item stays visible in its slot. When dragging, we render a global overlay copy. */}
               <Animated.View {...pan.panHandlers} style={styles.itemTouchArea}>
                 <Image source={src} style={styles.itemImage} />
               </Animated.View>
@@ -265,10 +265,6 @@ export default function AvatarPage() {
       resizeMode="cover"
     >
       <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView
-          contentContainerStyle={styles.scrollWrap}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        >
           {/* Avatar + Title row */}
           <View style={styles.avatarAndTitleContainer}>
             <Animated.View
@@ -333,7 +329,6 @@ export default function AvatarPage() {
 
           {/* Create Button */}
           <Button label="Create New" onPress={openAvatarModal} style={styles.createButton} />
-        </ScrollView>
 
         {/* Global drag overlay that follows the finger (absolute positioning) */}
         {draggingItem && (
@@ -356,7 +351,7 @@ export default function AvatarPage() {
           onRequestClose={() => setAvatarModalVisible(false)}
         >
           <Pressable style={styles.modalBackdrop} onPress={() => setAvatarModalVisible(false)}>
-            <Pressable style={styles.modalCard} onPress={() => {}}>
+            <Pressable style={styles.modalCard} onPress={() => { }}>
               <Typography size={22} bold style={{ marginBottom: spacing.md }}>
                 Create New Avatar
               </Typography>
