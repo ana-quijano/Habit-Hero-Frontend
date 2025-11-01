@@ -8,13 +8,12 @@ import { Typography } from "../../components/Typography";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
 
-
 export default function SignInScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  // const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-  const baseUrl = "http://10.172.40.154:7098";
+  const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+  // const baseUrl = "http://192.168.4.69:7098";
 
   const handleSignIn = async () => {
     if (!email || !password) {
@@ -27,14 +26,14 @@ export default function SignInScreen() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          StrEmail: email,
+          StrUsername: email,
           StrPassword: password,
         }),
       });
 
       if (!response.ok) {
         const errorMessage = await response.text();
-        throw new Error(errorMessage || "Invalid email or password");
+        throw new Error(errorMessage || "Invalid email or password on Expo Go");
       }
 
       const data = await response.json();

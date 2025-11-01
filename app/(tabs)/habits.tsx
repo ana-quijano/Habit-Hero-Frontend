@@ -16,12 +16,14 @@ import {
     View,
 } from "react-native";
 
-// const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-const baseUrl = "http://10.172.40.154:7098";
+const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+// const baseUrl = "http://192.168.4.69:7098";
 interface Habit {
     intHabitId: number;
     strHabit: string;
     strDescription: string;
+    dtmDate: string;
+    strStatus: string;
 }
 
 export default function HabitsPage() {
@@ -124,39 +126,37 @@ export default function HabitsPage() {
         }
 
         try {
-            setLoading?.(true);
+            setLoading(true);
 
-            // TODO: Replace with actual logged-in user's ID
-            const userId = 1;
-
-            // Build your URL safely with proper encoding
-            const url = `${baseUrl}/api/habits/${encodeURIComponent(
-                userId.toString()
-            )}/${encodeURIComponent(name)}/${encodeURIComponent(desc || "-")}`;
-
-            console.log("📡 Creating habit via:", url);
-
-            const response = await fetch(url, { method: "GET" });
-            const message = await response.text();
+            const response = await fetch(`${baseUrl}/api/habits/add`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    IntUserId: numericUserId,
+                    StrHabit: name,
+                    StrDescription: desc,
+                }),
+            });
 
             if (!response.ok) {
+                const message = await response.text();
                 throw new Error(message || "Failed to create habit");
-            }
+                }
 
-            // Reset modal & refresh list
-            setAddModalVisible(false);
+            const todaysOccurrences: Habit[] = await response.json(); // POST returns today's occurrences
+            setHabits(todaysOccurrences);
+            setAddModalVisible(false);             
             setNewHabitName("");
             setNewHabitDescription("");
-            await fetchHabits?.();
-
             Alert.alert("Success", "Habit created successfully!");
         } catch (error: any) {
             Alert.alert("Error", error.message ?? "Unknown error");
         } finally {
-            setLoading?.(false);
+            setLoading(false);
         }
-    };
-
+        };
 
     const renderItem = ({ item }: { item: Habit }) => (
         <TouchableOpacity
