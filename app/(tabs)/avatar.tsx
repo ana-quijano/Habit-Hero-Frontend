@@ -25,12 +25,22 @@ import { SafeAreaView } from "react-native-safe-area-context";
 // 1) Local asset manifest: map backend item "slug" -> local image require()
 // ───────────────────────────────────────────────────────────────────────────────
 const ITEM_ASSETS: Record<string, number> = {
-  tomato: require("@/assets/crops/Tomato.png"),
+  carrot: require("@/assets/crops/Carrot.png"),
+  strawberry: require("@/assets/crops/Strawberry.png"),
   red_cabbage: require("@/assets/crops/Red_Cabbage.png"),
   corn: require("@/assets/crops/Corn.png"),
-  strawberry: require("@/assets/crops/Strawberry.png"),
   potato: require("@/assets/crops/Potato.png"),
+  pumpkin: require("@/assets/crops/Pumpkin.png"),
+  melon: require("@/assets/crops/Melon.png"),
+  grape: require("@/assets/crops/Grape.png"),
+  hops: require("@/assets/crops/Hops.png"),
+  water_bottle: require("@/assets/crops/Water.png"),
+  tomato: require("@/assets/crops/Tomato.png"),
+  rhubarb: require("@/assets/crops/Rhubarb.png"),
+  eggplant: require("@/assets/crops/Eggplant.png"),
+
 };
+
 const FALLBACK_ASSET = require("@/assets/crops/Tomato.png");
 
 // Change this if you use env-config; kept explicit for clarity
@@ -41,7 +51,7 @@ type InventoryItem = {
   id: number | string;
   name: string;
   slug: string; // must match keys in ITEM_ASSETS
-  quantity: number; 
+  quantity: number;
 };
 
 
@@ -98,10 +108,10 @@ export default function AvatarPage() {
   const loadInventory = async () => {
     try {
       setLoading(true);
-      Alert.alert(String(numericUserId));
       const res = await fetch(`${baseUrl}/api/avatar/getInventory/${numericUserId}`);
-      // Expecting: { items: [{ id, name, slug }, ...] }
+      if (!res.ok) throw new Error("Failed to load inventory");
       const data = await res.json();
+      // Expecting: { items: [{ id, name, slug, quantity }, ...] }
       setInventory(Array.isArray(data?.items) ? data.items : []);
     } catch (err) {
       console.error(err);
@@ -110,6 +120,7 @@ export default function AvatarPage() {
       setLoading(false);
     }
   };
+
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -253,8 +264,14 @@ export default function AvatarPage() {
             <View key={key} style={styles.filledSlot}>
               <Animated.View {...pan.panHandlers} style={styles.itemTouchArea}>
                 <Image source={src} style={styles.itemImage} />
+                <View style={styles.quantityBadge}>
+                  <Typography size={12} bold color="#fff">
+                    x{item.quantity ?? 0}
+                  </Typography>
+                </View>
               </Animated.View>
             </View>
+
           );
         })}
       </View>
@@ -581,5 +598,15 @@ const styles = StyleSheet.create({
     borderColor: colors.darksecondary,
     alignItems: "center",
     alignSelf: 'center'
-  }
+  },
+  quantityBadge: {
+  position: "absolute",
+  bottom: 2,
+  right: 4,
+  backgroundColor: "rgba(0,0,0,0.7)",
+  borderRadius: 8,
+  paddingHorizontal: 4,
+  paddingVertical: 1,
+},
+
 });
