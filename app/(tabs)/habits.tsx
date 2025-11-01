@@ -1,6 +1,7 @@
 import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
 import { colors } from "@/theme/colors";
+import { useLocalSearchParams } from "expo-router";
 import Checkbox from "expo-checkbox";
 import React, { useEffect, useState } from "react";
 import {
@@ -17,11 +18,13 @@ import {
 } from "react-native";
 
 const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-
+// const baseUrl = "http://192.168.4.69:7098";
 interface Habit {
     intHabitId: number;
     strHabit: string;
     strDescription: string;
+    dtmDate: string;
+    strStatus: string;
 }
 
 export default function HabitsPage() {
@@ -36,13 +39,18 @@ export default function HabitsPage() {
     const [newHabitDescription, setNewHabitDescription] = useState("");
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const { userId } = useLocalSearchParams<{ userId: string }>();
+
+    const numericUserId = parseInt(userId || "0", 10);
     const [completed, setCompleted] = useState<number[]>([]); // ✅ track completed habits
     const [points, setPoints] = useState<number>(0); // ✅ user points
 
     const fetchHabits = async () => {
         try {
             setLoading(true);
-            const response = await fetch(`${baseUrl}/api/menu/1`, { method: "GET" });
+            const response = await fetch(`${baseUrl}/api/menu/${numericUserId}`, {
+                method: "GET",
+            });
             if (!response.ok) throw new Error("Failed to fetch habits");
             const data = await response.json();
             if (data && Array.isArray(data.habits)) setHabits(data.habits);
@@ -125,17 +133,29 @@ export default function HabitsPage() {
         }
         try {
             setLoading(true);
-            const userId = 1;
-            const url = `${baseUrl}/api/habits/${encodeURIComponent(
-                userId.toString()
-            )}/${encodeURIComponent(name)}/${encodeURIComponent(desc || "-")}`;
-            const response = await fetch(url, { method: "GET" });
-            const message = await response.text();
-            if (!response.ok) throw new Error(message || "Failed to create habit");
-            setAddModalVisible(false);
+
+            const response = await fetch(`${baseUrl}/api/habits/add`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    IntUserId: numericUserId,
+                    StrHabit: name,
+                    StrDescription: desc,
+                }),
+            });
+
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(message || "Failed to create habit");
+                }
+
+            const todaysOccurrences: Habit[] = await response.json(); // POST returns today's occurrences
+            setHabits(todaysOccurrences);
+            setAddModalVisible(false);             
             setNewHabitName("");
             setNewHabitDescription("");
-            await fetchHabits();
             Alert.alert("Success", "Habit created successfully!");
         } catch (error: any) {
             Alert.alert("Error", error.message ?? "Unknown error");
