@@ -62,6 +62,10 @@ export default function HomeScreen() {
           <Link href={"/shop" as Href} asChild>
             <Button label="Shop" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
+          {/* Shop */}
+          <Link href={"/signin" as Href} asChild>
+            <Button label="Sign Out" onPress={() => { }} variant="primary" style={styles.menuButton} />
+          </Link>
         </View>
       </ScrollView>
     </ImageBackground>
