@@ -2,7 +2,7 @@ import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
 import { colors } from "@/theme/colors";
 import { useLocalSearchParams } from "expo-router";
-import Checkbox from "expo-checkbox";
+//import Checkbox from "expo-checkbox";
 import React, { useEffect, useState } from "react";
 import {
     ActivityIndicator,
@@ -169,11 +169,11 @@ export default function HabitsPage() {
         return (
             <View style={styles.habitItem}>
                 <View style={styles.habitRow}>
-                    <Checkbox
+                    {/* <Checkbox
                         value={isChecked}
                         onValueChange={() => handleCheckHabit(item.intHabitId)}
                         color={isChecked ? "#4CAF50" : undefined}
-                    />
+                    /> */}
                     <TouchableOpacity
                         style={{ flex: 1, marginLeft: 10 }}
                         onPress={() => handleOpenHabit(item)}

@@ -16,8 +16,8 @@ export default function SignUpScreen() {
 
   const handleSignUp = async () => {
     try {
-      const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net"
-      //const baseUrl = "http://192.168.137.1:7098"
+      // const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net"
+      const baseUrl = "http://192.168.137.1:7098"
 
       const url = `${baseUrl}/api/dashboard/signup/${encodeURIComponent(
         username
