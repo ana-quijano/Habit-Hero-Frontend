@@ -49,7 +49,7 @@ export default function HomeScreen() {
           </Link>
 
           {/* Avatar */}
-          <Link href={"/avatar" as Href} asChild>
+          <Link href={{ pathname: "/avatar", params: { userId: userId } }} asChild>
             <Button label="Avatar" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 

@@ -3,7 +3,7 @@ import { Typography } from "@/components/Typography";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -41,7 +41,9 @@ type InventoryItem = {
   id: number | string;
   name: string;
   slug: string; // must match keys in ITEM_ASSETS
+  quantity: number; 
 };
+
 
 const MAX_SLOTS = 5;
 
@@ -61,6 +63,8 @@ const AVATAR_CHOICES: { key: string; label: string; src: number }[] = [
 ];
 
 export default function AvatarPage() {
+  const { userId } = useLocalSearchParams<{ userId: string }>();
+  const numericUserId = parseInt(userId || "0", 10);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -94,7 +98,8 @@ export default function AvatarPage() {
   const loadInventory = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`${baseUrl}/api/avatar/getInventory/1`);
+      Alert.alert(String(numericUserId));
+      const res = await fetch(`${baseUrl}/api/avatar/getInventory/${numericUserId}`);
       // Expecting: { items: [{ id, name, slug }, ...] }
       const data = await res.json();
       setInventory(Array.isArray(data?.items) ? data.items : []);
@@ -173,22 +178,38 @@ export default function AvatarPage() {
 
             const droppedOnAvatar = isOverAvatar(gesture.moveX, gesture.moveY);
             const consumedId = item.id;
+            const itemSlug = item.slug;
             setDraggingItem(null);
 
             if (droppedOnAvatar) {
-              // optimistic remove
-              setInventory((prev) => prev.filter((i) => i.id !== consumedId));
+              // Optimistic quantity update
+              setInventory((prev) =>
+                prev
+                  .map((i) =>
+                    i.id === consumedId ? { ...i, quantity: (i.quantity || 1) - 1 } : i
+                  )
+                  .filter((i) => (i.quantity ?? 1) > 0)
+              );
+
               animateEat();
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => { });
 
-              // Optional backend call (uncomment + implement server route)
-              // fetch(`${baseUrl}/api/avatar/feed/${consumedId}`, { method: 'POST' })
-              //   .catch(() => setInventory((prev) => [...prev, item])); // rollback on error
+              fetch(`${baseUrl}/api/avatar/updateInventory/${numericUserId}/${itemSlug}`, { method: "GET" })
+                .then(async (res) => {
+                  if (!res.ok) throw new Error("Failed to update inventory");
+                  const data = await res.json();
+                  setInventory(Array.isArray(data.items) ? data.items : []);
+                })
+                .catch(() => {
+                  // Roll back on error
+                  setInventory((prev) => [...prev, item]);
+                });
             } else {
-              // Snap back visually by just clearing overlay; item remains in slot
+              // Just cancel drag
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
             }
           },
+
           onPanResponderTerminate: () => {
             setDraggingItem(null);
             Animated.timing(glowAnim, { toValue: 0, duration: 120, useNativeDriver: true }).start();
@@ -265,70 +286,71 @@ export default function AvatarPage() {
       resizeMode="cover"
     >
       <SafeAreaView style={{ flex: 1 }}>
-          {/* Avatar + Title row */}
-          <View style={styles.avatarAndTitleContainer}>
-            <Animated.View
-              ref={avatarBoxRef}
-              onLayout={() => {
-                avatarBoxRef.current?.measure((_x, _y, w, h, pageX, pageY) => {
-                  setAvatarLayout({ x: pageX, y: pageY, w, h });
-                });
-              }}
-              style={[
-                styles.avatarBox,
-                {
-                  transform: [{ scale: scaleAnim }],
-                  shadowOpacity: (glowAnim as unknown as Animated.AnimatedInterpolation<number>).interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0.15, 0.45],
-                  }) as unknown as number,
-                },
-              ]}
-            >
-              <Image source={currentAvatar.src} style={styles.avatar} resizeMode="contain" />
-            </Animated.View>
+        {/* Avatar + Title row */}
+        <View style={styles.avatarAndTitleContainer}>
+          <Animated.View
+            ref={avatarBoxRef}
+            onLayout={() => {
+              avatarBoxRef.current?.measure((_x, _y, w, h, pageX, pageY) => {
+                setAvatarLayout({ x: pageX, y: pageY, w, h });
+              });
+            }}
+            style={[
+              styles.avatarBox,
+              {
+                transform: [{ scale: scaleAnim }],
+                shadowOpacity: (glowAnim as unknown as Animated.AnimatedInterpolation<number>).interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0.15, 0.45],
+                }) as unknown as number,
+              },
+            ]}
+          >
+            <Image source={currentAvatar.src} style={styles.avatar} resizeMode="contain" />
+          </Animated.View>
 
-            <View style={styles.titleContainer}>
-              <Typography size={30} bold>
-                {avatarName}
-              </Typography>
-              <Typography size={16} bold color={colors.textDark}>
-                ❤️ 100%
-              </Typography>
+          <View style={styles.titleContainer}>
+            <Typography size={30} bold>
+              {avatarName}
+            </Typography>
+            <Typography size={16} bold color={colors.textDark}>
+              ❤️ 100%
+            </Typography>
+          </View>
+        </View>
+
+        {/* Status Bars */}
+        <View style={styles.statusContainer}>
+          <View style={styles.statusRow}>
+            <View style={styles.barOutline}>
+              <View style={[styles.barFill, { width: "92%" }]} />
             </View>
+            <Typography variant="caption" bold>
+              HEALTH
+            </Typography>
           </View>
 
-          {/* Status Bars */}
-          <View style={styles.statusContainer}>
-            <View style={styles.statusRow}>
-              <View style={styles.barOutline}>
-                <View style={[styles.barFill, { width: "92%" }]} />
-              </View>
-              <Typography variant="caption" bold>
-                HEALTH
-              </Typography>
+          <View style={styles.statusRow}>
+            <View style={styles.barOutline}>
+              <View style={[styles.barFill, { width: "76%", backgroundColor: "#45af41ff" }]} />
             </View>
-
-            <View style={styles.statusRow}>
-              <View style={styles.barOutline}>
-                <View style={[styles.barFill, { width: "76%", backgroundColor: "#45af41ff" }]} />
-              </View>
-              <Typography variant="caption" bold>
-                HAPPINESS
-              </Typography>
-            </View>
+            <Typography variant="caption" bold>
+              HAPPINESS
+            </Typography>
           </View>
+        </View>
 
-          {/* Inventory Title */}
-          <Typography variant="subheader" bold style={styles.inventoryTitle}>
-            INVENTORY
-          </Typography>
+        {/* Inventory Title */}
+        <Typography variant="subheader" bold style={styles.inventoryTitle}>
+          INVENTORY
+        </Typography>
 
-          {/* Stationary single row of slots */}
-          {renderSlotsRow()}
+        {/* Stationary single row of slots */}
+        {renderSlotsRow()}
 
-          {/* Create Button */}
-          <Button label="Create New" onPress={openAvatarModal} style={styles.createButton} />
+        {/* Create Button */}
+        <Button label="Create New" onPress={openAvatarModal} style={styles.createButton} />
+
 
         {/* Global drag overlay that follows the finger (absolute positioning) */}
         {draggingItem && (
@@ -427,7 +449,7 @@ const styles = StyleSheet.create({
   avatar: { width: 125, height: 125 },
   titleContainer: { marginLeft: spacing.xl, maxWidth: "55%" },
 
-  statusContainer: { width: "88%", marginVertical: spacing.md },
+  statusContainer: { width: "88%", marginVertical: spacing.md, paddingHorizontal: spacing.md },
   statusRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -471,8 +493,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   filledSlot: {
-    width: 88,
-    height: 88,
+    width: 70,
+    height: 70,
     borderWidth: 2,
     borderColor: "#000",
     backgroundColor: "#fff",
@@ -487,7 +509,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  itemImage: { width: 78, height: 78 },
+  itemImage: { width: 60, height: 60 },
 
   // Global drag overlay
   dragOverlay: {
@@ -549,5 +571,15 @@ const styles = StyleSheet.create({
     color: "#000",
   },
 
-  createButton: { width: "86%", marginTop: spacing.lg },
+  createButton: {
+    backgroundColor: colors.primary,
+    width: "85%",
+    paddingVertical: 25,
+    paddingHorizontal: 25,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.darksecondary,
+    alignItems: "center",
+    alignSelf: 'center'
+  }
 });
