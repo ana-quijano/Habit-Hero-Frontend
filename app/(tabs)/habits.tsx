@@ -1,12 +1,13 @@
 import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
 import { colors } from "@/theme/colors";
+import Checkbox from 'expo-checkbox';
 import { useLocalSearchParams } from "expo-router";
-//import Checkbox from "expo-checkbox";
 import React, { useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
+    Animated,
     FlatList,
     ImageBackground,
     Modal,
@@ -18,16 +19,19 @@ import {
 } from "react-native";
 
 const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-// const baseUrl = "http://192.168.4.69:7098";
+//const baseUrl = "http://192.168.4.69:7098";
+
 interface Habit {
     intHabitId: number;
+    intHabitOccurrenceId?: number;
     strHabit: string;
     strDescription: string;
     dtmDate: string;
     strStatus: string;
 }
 
-export default function HabitsPage() {
+export default function HabitsPage() 
+{
     const [habits, setHabits] = useState<Habit[]>([]);
     const [selectedHabit, setSelectedHabit] = useState<Habit | null>(null);
     const [modalVisible, setModalVisible] = useState(false);
@@ -40,25 +44,48 @@ export default function HabitsPage() {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const { userId } = useLocalSearchParams<{ userId: string }>();
-
     const numericUserId = parseInt(userId || "0", 10);
-    const [completed, setCompleted] = useState<number[]>([]); // ✅ track completed habits
-    const [points, setPoints] = useState<number>(0); // ✅ user points
+    const [completed, setCompleted] = useState<number[]>([]);   
+    const [points, setPoints] = useState<number>(0);            
+    const [showCongrats, setShowCongrats] = useState(false);
+    const fadeAnimation = React.useRef(new Animated.Value(0)).current;
 
-    const fetchHabits = async () => {
-        try {
+    const fetchHabits = async () => 
+    {
+        try 
+        {
             setLoading(true);
-            const response = await fetch(`${baseUrl}/api/menu/${numericUserId}`, {
-                method: "GET",
-            });
+            
+            const response = await fetch(`${baseUrl}/api/menu/${numericUserId}`, { method: "GET" });
+            
             if (!response.ok) throw new Error("Failed to fetch habits");
+            
             const data = await response.json();
-            if (data && Array.isArray(data.habits)) setHabits(data.habits);
-            else setHabits([]);
-        } catch (error: any) {
+            const list: Habit[] = Array.isArray(data.habits) ? data.habits : [];
+            
+            setHabits(list);
+
+            // Marks done habits as checked and disabled
+            const doneIds = list
+                .filter(h => h.strStatus?.toLowerCase() === "done")
+                .map(h => h.intHabitId);
+                setCompleted(doneIds);
+
+            // Populate points
+            if (typeof data.points === "number") 
+            {
+                setPoints(data.points);
+            }
+        } 
+        catch (error: any) 
+        {
             Alert.alert("Error", error.message);
             setHabits([]);
-        } finally {
+            setCompleted([]);
+            setPoints(0);
+        } 
+        finally 
+        {
             setLoading(false);
         }
     };
@@ -67,15 +94,38 @@ export default function HabitsPage() {
         fetchHabits();
     }, []);
 
-    const handleCheckHabit = (habitId: number) => {
-        if (completed.includes(habitId)) {
-            // uncheck
-            setCompleted((prev) => prev.filter((id) => id !== habitId));
-            setPoints((prev) => Math.max(prev - 10, 0)); // remove 10 points
-        } else {
-            // check
-            setCompleted((prev) => [...prev, habitId]);
-            setPoints((prev) => prev + 10); // add 10 points
+    // ------------------------ MARK HABIT COMPLETE ------------------------
+    const handleToggleHabit = async (habit: Habit) => 
+    {
+        const occId = habit.intHabitOccurrenceId;
+        if (!occId) 
+        {
+            Alert.alert("Error", "Missing occurrence id for this habit. Try refreshing.");
+            return;
+        }
+
+        const currentlyChecked = completed.includes(habit.intHabitId);
+        const nextChecked = !currentlyChecked;
+        const nextStatusId: 1 | 2 = nextChecked ? 2 : 1;
+
+        // Optional optimistic UI (points will be corrected by server response)
+        const prevCompleted = completed;
+        const prevPoints = points;
+        setCompleted(nextChecked ? [...completed, habit.intHabitId] : completed.filter(id => id !== habit.intHabitId));
+        if (nextChecked) setPoints(prevPoints + 10);
+
+        try {
+            setLoading(true);
+            await markHabit(habit.intHabitId, occId, nextStatusId);
+            if (nextStatusId === 2) {
+                triggerCongrats(); // 🎉 show "GOOD JOB!" modal
+            }
+        } catch (e: any) {
+            setCompleted(prevCompleted);
+            setPoints(prevPoints);
+            Alert.alert("Error", e.message ?? "Failed to update habit.");
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -93,18 +143,52 @@ export default function HabitsPage() {
         setRefreshing(false);
     };
 
+    const triggerCongrats = () => {
+        setShowCongrats(true);
+        Animated.timing(fadeAnimation, { toValue: 1, duration: 200, useNativeDriver: true }).start(() => {
+            setTimeout(() => {
+            Animated.timing(fadeAnimation, { toValue: 0, duration: 300, useNativeDriver: true })
+                .start(() => setShowCongrats(false));
+            }, 1500);
+        });
+    };
+
+    // ------------------------ DELETE HABIT ------------------------
     const handleDeleteHabit = async () => {
         if (!selectedHabit) return;
-        try {
-            await fetch(`${baseUrl}/api/habits/delete/${selectedHabit.intHabitId}`, {
-                method: "DELETE",
+
+        try 
+        {
+            setLoading(true);
+
+            const res = await fetch(`${baseUrl}/api/habits/delete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                IntUserId: numericUserId,
+                IntHabitId: selectedHabit.intHabitId,
+            }),
             });
+
+            if (!res.ok) {
+            const message = await res.text();
+            throw new Error(message || "Failed to delete habit");
+            }
+
+            const updatedHabits: Habit[] = await res.json();
+
+            setHabits(updatedHabits); // or whatever your state setter is
             setModalVisible(false);
-            fetchHabits();
-        } catch (error: any) {
-            Alert.alert("Error", error.message);
+        } 
+        catch (error: any) 
+        {
+            Alert.alert("Error", error.message ?? "Something went wrong deleting the habit.");
+        } 
+        finally 
+        {
+            setLoading(false);
         }
-    };
+        };
 
     const handleSaveEdit = async () => {
         if (!selectedHabit) return;
@@ -124,29 +208,37 @@ export default function HabitsPage() {
         }
     };
 
-    const handleAddHabit = async () => {
+    // ------------------------ ADD HABIT ------------------------
+    const handleAddHabit = async () => 
+    {
         const name = newHabitName.trim();
         const desc = (newHabitDescription ?? "").trim();
-        if (!name) {
+        if (!name) 
+        {
             Alert.alert("Error", "Please enter a habit name");
             return;
         }
-        try {
+        try 
+        {
             setLoading(true);
 
-            const response = await fetch(`${baseUrl}/api/habits/add`, {
+            const response = await fetch(`${baseUrl}/api/habits/add`, 
+            {
                 method: "POST",
-                headers: {
+                headers: 
+                {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({
+                body: JSON.stringify
+                ({
                     IntUserId: numericUserId,
                     StrHabit: name,
                     StrDescription: desc,
                 }),
             });
 
-            if (!response.ok) {
+            if (!response.ok) 
+                {
                 const message = await response.text();
                 throw new Error(message || "Failed to create habit");
                 }
@@ -164,28 +256,55 @@ export default function HabitsPage() {
         }
     };
 
+    type MarkResponse = {
+        habits: Habit[];
+        points: number;
+        };
+
+        const markHabit = async (habitId: number, habitOccurrenceId: number, statusId: 1 | 2) => {
+        const res = await fetch(`${baseUrl}/api/habits/updateoccurence`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+            IntUserId: numericUserId,
+            IntHabitId: habitId,
+            IntHabitOccurrenceId: habitOccurrenceId,
+            IntStatusId: statusId,
+            }),
+        });
+
+        if (!res.ok) {
+            const message = await res.text();
+            throw new Error(message || "Failed to update habit occurrence");
+        }
+
+        const payload: MarkResponse = await res.json();
+
+        setHabits(payload.habits);
+        setPoints(payload.points);
+
+        const doneIds = payload.habits
+            .filter(h => h.strStatus?.toLowerCase() === "done")
+            .map(h => h.intHabitId);
+        setCompleted(doneIds);
+    };
+
     const renderItem = ({ item }: { item: Habit }) => {
         const isChecked = completed.includes(item.intHabitId);
         return (
             <View style={styles.habitItem}>
-                <View style={styles.habitRow}>
-                    {/* <Checkbox
-                        value={isChecked}
-                        onValueChange={() => handleCheckHabit(item.intHabitId)}
-                        color={isChecked ? "#4CAF50" : undefined}
-                    /> */}
-                    <TouchableOpacity
-                        style={{ flex: 1, marginLeft: 10 }}
-                        onPress={() => handleOpenHabit(item)}
-                    >
-                        <Typography variant="subheader" bold>
-                            {item.strHabit}
-                        </Typography>
-                        <Typography variant="body" color="#666">
-                            {item.strDescription}
-                        </Typography>
-                    </TouchableOpacity>
-                </View>
+            <View style={styles.habitRow}>
+                <Checkbox
+                value={isChecked}
+                disabled={isChecked}                       
+                onValueChange={() => !isChecked && handleToggleHabit(item)} // guard click
+                color={isChecked ? "#4CAF50" : undefined}
+                />
+                <TouchableOpacity style={{ flex: 1, marginLeft: 10 }} onPress={() => handleOpenHabit(item)}>
+                <Typography variant="subheader" bold>{item.strHabit}</Typography>
+                <Typography variant="body" color="#666">{item.strDescription}</Typography>
+                </TouchableOpacity>
+            </View>
             </View>
         );
     };
@@ -236,7 +355,6 @@ export default function HabitsPage() {
                     </>
                 )}
 
-                {/* Existing modals remain unchanged below */}
                 {/* View/Edit Habit Modal */}
                 <Modal
                     visible={modalVisible}
@@ -314,6 +432,16 @@ export default function HabitsPage() {
                         </View>
                     </View>
                 </Modal>
+
+                <Modal visible={showCongrats} transparent animationType="none">
+                    <View style={styles.congratsOverlay}>
+                        <Animated.View style={[styles.congratsCard, { opacity: fadeAnimation }]}>
+                            <Typography variant="header" bold color="#333" style={{ textAlign: "center" }}>
+                                GOOD JOB! 👏🏼
+                            </Typography>
+                        </Animated.View>
+                    </View>
+                </Modal>
             </View>
         </ImageBackground>
     );
@@ -380,5 +508,22 @@ const styles = StyleSheet.create({
     modalButtonWrapper: {
         width: "100%",
         marginVertical: 5,
+    },
+    congratsOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.25)",
+    justifyContent: "center",
+    alignItems: "center",
+    },
+    congratsCard: {
+    backgroundColor: "#FFEB3B",      // bright yellow
+    paddingVertical: 18,
+    paddingHorizontal: 26,
+    borderRadius: 14,
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 5,
+    minWidth: 220,
     },
 });
