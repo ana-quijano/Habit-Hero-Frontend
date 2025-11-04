@@ -18,8 +18,8 @@ import {
     View,
 } from "react-native";
 
-// const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-const baseUrl = "http://192.168.4.69:7098";
+const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+//const baseUrl = "http://192.168.4.69:7098";
 
 interface Habit {
     intHabitId: number;
