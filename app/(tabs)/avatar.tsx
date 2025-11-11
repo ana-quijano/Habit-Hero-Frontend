@@ -10,12 +10,8 @@ import {
   Animated,
   Image,
   ImageBackground,
-  Modal,
   PanResponder,
-  Pressable,
-  ScrollView,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   View
 } from "react-native";
@@ -60,16 +56,18 @@ const MAX_SLOTS = 5;
 // Ten avatar choices (placeholders use Dragon.png to avoid Metro errors).
 // Replace image requires as you add new assets.
 const AVATAR_CHOICES: { key: string; label: string; src: number }[] = [
-  { key: "dragon_a", label: "Dragon A", src: require("@/assets/images/Dragon.png") },
-  { key: "dragon_b", label: "Dragon B", src: require("@/assets/images/Dragon.png") },
-  { key: "dragon_c", label: "Dragon C", src: require("@/assets/images/Dragon.png") },
-  { key: "dragon_d", label: "Dragon D", src: require("@/assets/images/Dragon.png") },
-  { key: "dragon_e", label: "Dragon E", src: require("@/assets/images/Dragon.png") },
-  { key: "dragon_f", label: "Dragon F", src: require("@/assets/images/Dragon.png") },
-  { key: "dragon_g", label: "Dragon G", src: require("@/assets/images/Dragon.png") },
-  { key: "dragon_h", label: "Dragon H", src: require("@/assets/images/Dragon.png") },
-  { key: "dragon_i", label: "Dragon I", src: require("@/assets/images/Dragon.png") },
-  { key: "dragon_j", label: "Dragon J", src: require("@/assets/images/Dragon.png") },
+  { key: "dragon", label: "Dragon", src: require("@/assets/images/Dragon.png") },
+  { key: "dinosaur", label: "Dinosaur", src: require("@/assets/images/Dragon.png") },
+  { key: "turtle", label: "Turtle", src: require("@/assets/images/Dragon.png") },
+  { key: "fox", label: "Fox", src: require("@/assets/images/Dragon.png") },
+  { key: "lion", label: "Lion", src: require("@/assets/images/Dragon.png") },
+  { key: "panda", label: "Panda", src: require("@/assets/images/Dragon.png") },
+  { key: "chinchilla", label: "Chinchilla", src: require("@/assets/images/Dragon.png") },
+  { key: "penguin", label: "Penguin", src: require("@/assets/images/Dragon.png") },
+  { key: "axolotl", label: "Axolotl", src: require("@/assets/images/Dragon.png") },
+  { key: "octopus", label: "Octopus", src: require("@/assets/images/Dragon.png") },
+  { key: "tiger", label: "Tiger", src: require("@/assets/images/Dragon.png") },
+  { key: "blob", label: "Blob", src: require("@/assets/images/Dragon.png") },
 ];
 
 export default function AvatarPage() {
@@ -108,18 +106,24 @@ export default function AvatarPage() {
   const loadInventory = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`${baseUrl}/api/avatar/getInventory/${numericUserId}`);
+
+      const testUrl = `${baseUrl}/api/avatar/getInventory/${numericUserId}`;
+
+      const res = await fetch(testUrl);
       if (!res.ok) throw new Error("Failed to load inventory");
+
       const data = await res.json();
+
       // Expecting: { items: [{ id, name, slug, quantity }, ...] }
       setInventory(Array.isArray(data?.items) ? data.items : []);
     } catch (err) {
-      console.error(err);
+      console.error("Inventory load error:", err);
       Alert.alert("Error", "Failed to load inventory.");
     } finally {
       setLoading(false);
     }
   };
+
 
 
   const onRefresh = async () => {
@@ -152,27 +156,40 @@ export default function AvatarPage() {
   // ────────────────────────────────────────────────────────────────────────────
   // Per-item PanResponder: enables starting a global drag overlay
   // ────────────────────────────────────────────────────────────────────────────
+  // ────────────────────────────────────────────────────────────────────────────
+  // Per-item PanResponder: enables starting a global drag overlay (with optimistic updates)
+  // ────────────────────────────────────────────────────────────────────────────
   const useItemDrag = (item: InventoryItem) =>
     useMemo(
       () =>
         PanResponder.create({
           onStartShouldSetPanResponder: () => true,
+
           onPanResponderGrant: (_evt, gesture) => {
-            // Show glow and begin global overlay drag at finger center
+            // Begin drag visual feedback
             Animated.timing(glowAnim, {
               toValue: 0.8,
               duration: 120,
               useNativeDriver: true,
             }).start();
+
             setDraggingItem(item);
-            dragPos.setValue({ x: gesture.x0 - dragSize / 2, y: gesture.y0 - dragSize / 2 });
+            dragPos.setValue({
+              x: gesture.x0 - dragSize / 2,
+              y: gesture.y0 - dragSize / 2,
+            });
+
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
           },
-          onPanResponderMove: (_evt, gesture) => {
-            // Update overlay position
-            dragPos.setValue({ x: gesture.moveX - dragSize / 2, y: gesture.moveY - dragSize / 2 });
 
-            // Avatar hover feedback
+          onPanResponderMove: (_evt, gesture) => {
+            // Move drag overlay
+            dragPos.setValue({
+              x: gesture.moveX - dragSize / 2,
+              y: gesture.moveY - dragSize / 2,
+            });
+
+            // Glow brighter when hovering over avatar
             const over = isOverAvatar(gesture.moveX, gesture.moveY);
             Animated.timing(glowAnim, {
               toValue: over ? 1 : 0.6,
@@ -180,6 +197,7 @@ export default function AvatarPage() {
               useNativeDriver: true,
             }).start();
           },
+
           onPanResponderRelease: (_evt, gesture) => {
             Animated.timing(glowAnim, {
               toValue: 0,
@@ -190,44 +208,74 @@ export default function AvatarPage() {
             const droppedOnAvatar = isOverAvatar(gesture.moveX, gesture.moveY);
             const consumedId = item.id;
             const itemSlug = item.slug;
+
             setDraggingItem(null);
 
             if (droppedOnAvatar) {
-              // Optimistic quantity update
+              // 1️⃣ Optimistically update inventory (instant feedback)
               setInventory((prev) =>
                 prev
                   .map((i) =>
-                    i.id === consumedId ? { ...i, quantity: (i.quantity || 1) - 1 } : i
+                    i.id === consumedId
+                      ? { ...i, quantity: (i.quantity || 1) - 1 }
+                      : i
                   )
                   .filter((i) => (i.quantity ?? 1) > 0)
               );
 
+              // 2️⃣ Visual feedback
               animateEat();
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => { });
 
-              fetch(`${baseUrl}/api/avatar/updateInventory/${numericUserId}/${itemSlug}`, { method: "GET" })
+              // 3️⃣ Backend call
+              fetch(`${baseUrl}/api/avatar/updateInventory/${numericUserId}/${itemSlug}`, {
+                method: "GET",
+              })
                 .then(async (res) => {
                   if (!res.ok) throw new Error("Failed to update inventory");
                   const data = await res.json();
+
+                  // 4️⃣ Replace inventory with server truth
                   setInventory(Array.isArray(data.items) ? data.items : []);
                 })
-                .catch(() => {
-                  // Roll back on error
-                  setInventory((prev) => [...prev, item]);
+                .catch((err) => {
+                  console.error(err);
+                  Alert.alert("Error", "Failed to update inventory. Reverting changes.");
+
+                  // 5️⃣ Roll back optimistic update
+                  setInventory((prev) => {
+                    const exists = prev.find((i) => i.id === consumedId);
+                    if (exists) {
+                      // If item still exists, restore quantity
+                      return prev.map((i) =>
+                        i.id === consumedId
+                          ? { ...i, quantity: (i.quantity ?? 0) + 1 }
+                          : i
+                      );
+                    } else {
+                      // If item was fully removed, re-add it
+                      return [...prev, { ...item, quantity: 1 }];
+                    }
+                  });
                 });
             } else {
-              // Just cancel drag
+              // Cancel drag
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
             }
           },
 
           onPanResponderTerminate: () => {
             setDraggingItem(null);
-            Animated.timing(glowAnim, { toValue: 0, duration: 120, useNativeDriver: true }).start();
+            Animated.timing(glowAnim, {
+              toValue: 0,
+              duration: 120,
+              useNativeDriver: true,
+            }).start();
           },
         }),
       [avatarLayout]
     );
+
 
   // Stationary slots row (single row) — larger sizing
   const renderSlotsRow = () => {
@@ -302,9 +350,9 @@ export default function AvatarPage() {
       style={styles.background}
       resizeMode="cover"
     >
-      <SafeAreaView style={{ flex: 1 }}>
-        {/* Avatar + Title row */}
-        <View style={styles.avatarAndTitleContainer}>
+      <SafeAreaView style={{ flex: 1, alignItems: "center" }}>
+        {/* Avatar section */}
+        <View style={styles.avatarSection}>
           <Animated.View
             ref={avatarBoxRef}
             onLayout={() => {
@@ -316,10 +364,10 @@ export default function AvatarPage() {
               styles.avatarBox,
               {
                 transform: [{ scale: scaleAnim }],
-                shadowOpacity: (glowAnim as unknown as Animated.AnimatedInterpolation<number>).interpolate({
+                shadowOpacity: glowAnim.interpolate({
                   inputRange: [0, 1],
                   outputRange: [0.15, 0.45],
-                }) as unknown as number,
+                }),
               },
             ]}
           >
@@ -382,59 +430,12 @@ export default function AvatarPage() {
           </Animated.View>
         )}
 
-        {/* Avatar Selection Modal */}
-        <Modal
-          visible={avatarModalVisible}
-          animationType="fade"
-          transparent
-          onRequestClose={() => setAvatarModalVisible(false)}
-        >
-          <Pressable style={styles.modalBackdrop} onPress={() => setAvatarModalVisible(false)}>
-            <Pressable style={styles.modalCard} onPress={() => { }}>
-              <Typography size={22} bold style={{ marginBottom: spacing.md }}>
-                Create New Avatar
-              </Typography>
-
-              <Typography variant="body" style={{ marginBottom: spacing.sm }}>
-                Choose one and give it a name.
-              </Typography>
-
-              <ScrollView contentContainerStyle={styles.avatarsGrid}>
-                {AVATAR_CHOICES.map((opt) => (
-                  <TouchableOpacity
-                    key={opt.key}
-                    onPress={() => setPendingAvatarKey(opt.key)}
-                    style={[
-                      styles.avatarChoice,
-                      pendingAvatarKey === opt.key && styles.avatarChoiceSelected,
-                    ]}
-                  >
-                    <Image source={opt.src} style={styles.avatarChoiceImg} />
-                    <Typography variant="caption" bold>
-                      {opt.label}
-                    </Typography>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-
-              <TextInput
-                placeholder="Avatar name"
-                value={pendingAvatarName}
-                onChangeText={setPendingAvatarName}
-                style={styles.nameInput}
-                placeholderTextColor="#666"
-              />
-
-              <View style={{ flexDirection: "row", gap: spacing.md, marginTop: spacing.md }}>
-                <Button label="Cancel" onPress={() => setAvatarModalVisible(false)} style={{ flex: 1 }} />
-                <Button label="Confirm" onPress={confirmAvatar} style={{ flex: 1 }} />
-              </View>
-            </Pressable>
-          </Pressable>
-        </Modal>
+        {/* Avatar Creation Modal */}
+        { /* keep your modal here unchanged */}
       </SafeAreaView>
     </ImageBackground>
   );
+
 }
 
 const styles = StyleSheet.create({
@@ -451,8 +452,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     marginBottom: spacing.lg,
   },
+  avatarSection: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: spacing.lg,
+    marginBottom: spacing.lg,
+  },
   avatarBox: {
-    backgroundColor: colors.lightGreenBackground,
     borderRadius: 24,
     padding: spacing.lg,
     alignItems: "center",
@@ -463,9 +469,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     elevation: 8,
   },
-  avatar: { width: 125, height: 125 },
-  titleContainer: { marginLeft: spacing.xl, maxWidth: "55%" },
-
+  avatar: {
+    width: 240,
+    height: 240,
+  },
   statusContainer: { width: "88%", marginVertical: spacing.md, paddingHorizontal: spacing.md },
   statusRow: {
     flexDirection: "row",
@@ -554,7 +561,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "space-between",
     rowGap: spacing.md,
-    columnGap: spacing.md,
+    columnGap: spacing.sm,
   },
   avatarChoice: {
     width: "31%",
@@ -600,13 +607,45 @@ const styles = StyleSheet.create({
     alignSelf: 'center'
   },
   quantityBadge: {
-  position: "absolute",
-  bottom: 2,
-  right: 4,
-  backgroundColor: "rgba(0,0,0,0.7)",
-  borderRadius: 8,
-  paddingHorizontal: 4,
-  paddingVertical: 1,
-},
+    position: "absolute",
+    bottom: 2,
+    right: 4,
+    backgroundColor: "rgba(0,0,0,0.7)",
+    borderRadius: 8,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+  },
+  statusBox: {
+    backgroundColor: "rgba(255, 255, 255, 0.54)", // white with slight transparency
+    padding: 16,
+    borderRadius: 12,
+    width: "90%",
+    alignSelf: "center",
+    alignItems: "center",
+    marginTop: 12,
+    marginBottom: 2,
+  },
+  barContainer: {
+    width: "80%",          // always full width
+    height: 20,
+    backgroundColor: "#ddd", // the empty bar color
+    borderColor: "#555",
+    borderWidth: 2,
+    borderRadius: 10,
+    marginTop: 6,
+    overflow: "hidden",
+  },
+
+  healthFill: {
+    height: "100%",
+    backgroundColor: "#ff4d4d", // red for health
+  },
+
+  happinessFill: {
+    height: "100%",
+    backgroundColor: "#4dc3ff", // blue for happiness
+  },
+
+
 
 });
