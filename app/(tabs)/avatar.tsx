@@ -10,8 +10,12 @@ import {
   Animated,
   Image,
   ImageBackground,
+  Modal,
   PanResponder,
+  Pressable,
+  ScrollView,
   StyleSheet,
+  TextInput,
   TouchableOpacity,
   View
 } from "react-native";
@@ -69,6 +73,30 @@ const AVATAR_CHOICES: { key: string; label: string; src: number }[] = [
   { key: "tiger", label: "Tiger", src: require("@/assets/images/Dragon.png") },
   { key: "blob", label: "Blob", src: require("@/assets/images/Dragon.png") },
 ];
+const StatBar = ({ label, value, color }: { label: string; value: number; color: string }) => {
+  const pct = Math.max(0, Math.min(100, value || 0));
+
+  return (
+    <View style={{ alignItems: "center", marginTop: 8 }}>
+      {/* Bar container */}
+      <View style={styles.statBarContainer}>
+        {/* Filled section */}
+        <View style={[styles.statBarFill, { width: `${pct}%`, backgroundColor: color }]} />
+        {/* Centered percentage text */}
+        <View style={styles.statBarOverlay}>
+          <Typography size={20} bold color="#000">
+            {pct}%
+          </Typography>
+        </View>
+      </View>
+
+      {/* Label below */}
+      <Typography variant="caption" bold color="#000">
+        {label.toUpperCase()}
+      </Typography>
+    </View>
+  );
+};
 
 export default function AvatarPage() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
@@ -76,6 +104,9 @@ export default function AvatarPage() {
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [health, setHealth] = useState(50);
+  const [happiness, setHappiness] = useState(80);
+
 
   // Avatar state
   const [avatarKey, setAvatarKey] = useState(AVATAR_CHOICES[0].key);
@@ -108,7 +139,7 @@ export default function AvatarPage() {
       setLoading(true);
 
       const testUrl = `${baseUrl}/api/avatar/getInventory/${numericUserId}`;
-
+      console.log(testUrl)
       const res = await fetch(testUrl);
       if (!res.ok) throw new Error("Failed to load inventory");
 
@@ -373,35 +404,16 @@ export default function AvatarPage() {
           >
             <Image source={currentAvatar.src} style={styles.avatar} resizeMode="contain" />
           </Animated.View>
-
-          <View style={styles.titleContainer}>
-            <Typography size={30} bold>
-              {avatarName}
-            </Typography>
-            <Typography size={16} bold color={colors.textDark}>
-              ❤️ 100%
-            </Typography>
-          </View>
-        </View>
-
-        {/* Status Bars */}
-        <View style={styles.statusContainer}>
-          <View style={styles.statusRow}>
-            <View style={styles.barOutline}>
-              <View style={[styles.barFill, { width: "92%" }]} />
+          {/* Avatar name + health inside an opaque box */}
+          <View style={styles.statusBox}>
+            <View style={{ alignItems: "center", marginTop: 8 }}>
+              <Typography variant="header" bold size={30}>
+                {avatarName}
+              </Typography>
             </View>
-            <Typography variant="caption" bold>
-              HEALTH
-            </Typography>
-          </View>
+            <StatBar label="Health" value={health} color="#ff4d4d" />
+            <StatBar label="Happiness" value={happiness} color="#4dc3ff" />
 
-          <View style={styles.statusRow}>
-            <View style={styles.barOutline}>
-              <View style={[styles.barFill, { width: "76%", backgroundColor: "#45af41ff" }]} />
-            </View>
-            <Typography variant="caption" bold>
-              HAPPINESS
-            </Typography>
           </View>
         </View>
 
@@ -432,6 +444,56 @@ export default function AvatarPage() {
 
         {/* Avatar Creation Modal */}
         { /* keep your modal here unchanged */}
+        {/* Avatar Selection Modal */}
+        <Modal
+          visible={avatarModalVisible}
+          animationType="fade"
+          transparent
+          onRequestClose={() => setAvatarModalVisible(false)}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setAvatarModalVisible(false)}>
+            <Pressable style={styles.modalCard} onPress={() => { }}>
+              <Typography size={22} bold style={{ marginBottom: spacing.md }}>
+                Create New Avatar
+              </Typography>
+
+              <Typography variant="body" style={{ marginBottom: spacing.sm }}>
+                Choose one and give it a name.
+              </Typography>
+
+              <ScrollView contentContainerStyle={styles.avatarsGrid}>
+                {AVATAR_CHOICES.map((opt) => (
+                  <TouchableOpacity
+                    key={opt.key}
+                    onPress={() => setPendingAvatarKey(opt.key)}
+                    style={[
+                      styles.avatarChoice,
+                      pendingAvatarKey === opt.key && styles.avatarChoiceSelected,
+                    ]}
+                  >
+                    <Image source={opt.src} style={styles.avatarChoiceImg} />
+                    <Typography variant="caption" bold>
+                      {opt.label}
+                    </Typography>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+
+              <TextInput
+                placeholder="Avatar name"
+                value={pendingAvatarName}
+                onChangeText={setPendingAvatarName}
+                style={styles.nameInput}
+                placeholderTextColor="#666"
+              />
+
+              <View style={{ flexDirection: "row", gap: spacing.md, marginTop: spacing.md }}>
+                <Button label="Cancel" onPress={() => setAvatarModalVisible(false)} style={{ flex: 1 }} />
+                <Button label="Confirm" onPress={confirmAvatar} style={{ flex: 1 }} />
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
       </SafeAreaView>
     </ImageBackground>
   );
@@ -616,36 +678,61 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   statusBox: {
-    backgroundColor: "rgba(255, 255, 255, 0.54)", // white with slight transparency
+    backgroundColor: "rgba(255,255,255,0.54)",
     padding: 16,
     borderRadius: 12,
-    width: "90%",
+    width: "90%",             // keep it responsive
+    maxWidth: 360,            // ensures React Native can measure it
     alignSelf: "center",
     alignItems: "center",
     marginTop: 12,
     marginBottom: 2,
   },
+
   barContainer: {
-    width: "80%",          // always full width
+    width: "100%",          // full width of status box
     height: 20,
-    backgroundColor: "#ddd", // the empty bar color
-    borderColor: "#555",
+    backgroundColor: "#ddd", // empty background color
+    borderColor: "#000",
     borderWidth: 2,
     borderRadius: 10,
-    marginTop: 6,
+    marginTop: 8,
     overflow: "hidden",
+    alignSelf: "center",    // ensures it's centered
   },
-
   healthFill: {
     height: "100%",
     backgroundColor: "#ff4d4d", // red for health
   },
-
   happinessFill: {
     height: "100%",
     backgroundColor: "#4dc3ff", // blue for happiness
   },
+  statBarContainer: {
+    width: 300,                 // fixed width for all bars
+    height: 30,
+    backgroundColor: "#fff",    // empty background
+    borderColor: "#000",
+    borderWidth: 2,
+    borderRadius: 14,
+    overflow: "hidden",
+    justifyContent: "center",
+  },
 
+  statBarFill: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    borderRadius: 12,
+  },
 
+  statBarOverlay: {
+    position: "absolute",
+    width: "100%",
+    height: "100%",
+    justifyContent: "center",
+    alignItems: "center",
+  },
 
 });

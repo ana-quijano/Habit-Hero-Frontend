@@ -74,7 +74,6 @@ const styles = StyleSheet.create({
   caption: {
     fontSize: typography.sizes.small,
     color: colors.textDark,
-    opacity: 0.7,
     fontFamily: typography.fontFamilies.stardewbasic,
   },
   button: {
