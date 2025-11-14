@@ -18,8 +18,8 @@ import {
     View,
 } from "react-native";
 
-const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-//const baseUrl = "http://192.168.4.69:7098";
+//const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+const baseUrl = "http://192.168.4.69:7098";
 
 interface Habit {
     intHabitId: number;
@@ -30,17 +30,26 @@ interface Habit {
     strStatus: string;
 }
 
+interface AIHabitSuggestion {
+    strHabit: string;
+    strDescription: string;
+}
+
 export default function HabitsPage() 
 {
     const [habits, setHabits] = useState<Habit[]>([]);
     const [selectedHabit, setSelectedHabit] = useState<Habit | null>(null);
     const [modalVisible, setModalVisible] = useState(false);
     const [addModalVisible, setAddModalVisible] = useState(false);
+    const [addAIModalVisible, setAddAIModalVisible] = useState(false);
     const [editing, setEditing] = useState(false);
     const [editName, setEditName] = useState("");
     const [editDescription, setEditDescription] = useState("");
     const [newHabitName, setNewHabitName] = useState("");
     const [newHabitDescription, setNewHabitDescription] = useState("");
+    const [goalName, setGoalName] = useState("");
+    const [aiHabits, setAiHabits] = useState<AIHabitSuggestion[]>([]);
+    const [showAiResults, setShowAiResults] = useState(false);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const { userId } = useLocalSearchParams<{ userId: string }>();
@@ -124,6 +133,46 @@ export default function HabitsPage()
             setCompleted(prevCompleted);
             setPoints(prevPoints);
             Alert.alert("Error", e.message ?? "Failed to update habit.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // ------------------------ GENERATE AI HABIT IDEAS ------------------------
+    const handleGenerateAIHabits = async () => {
+        const goal = goalName.trim();
+
+        if (!goal) {
+            Alert.alert("Error", "Please enter a goal first.");
+            return;
+        }
+
+        try {
+            setLoading(true); // reuse your existing loading state if you like
+
+            const response = await fetch(`${baseUrl}/api/habits/generateaihabits`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    strGoal: goal,    
+                }),
+            });
+
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(message || "Failed to generate AI habits.");
+            }
+
+            const data = await response.json(); // expecting { parsed_Goal, habits: [...] }
+
+            const suggestions: AIHabitSuggestion[] = data.habits ?? [];
+            setAiHabits(suggestions);
+            setShowAiResults(true);       // 👉 hide input, show list
+        } catch (error: any) {
+            Alert.alert("Error", error.message ?? "Failed to generate AI habits in catch.");
+            setShowAiResults(false);
         } finally {
             setLoading(false);
         }
@@ -289,6 +338,7 @@ export default function HabitsPage()
         setCompleted(doneIds);
     };
 
+    // ------------------------ RENDER LIST OF HABIT OCCURENCES ------------------------
     const renderItem = ({ item }: { item: Habit }) => {
         const isChecked = completed.includes(item.intHabitId);
         return (
@@ -302,7 +352,7 @@ export default function HabitsPage()
                 />
                 <TouchableOpacity style={{ flex: 1, marginLeft: 10 }} onPress={() => handleOpenHabit(item)}>
                 <Typography variant="subheader" bold>{item.strHabit}</Typography>
-                <Typography variant="body" color="#666">{item.strDescription}</Typography>
+                <Typography variant="bodysmall" color="#666">{item.strDescription}</Typography>
                 </TouchableOpacity>
             </View>
             </View>
@@ -330,17 +380,17 @@ export default function HabitsPage()
 
                 {loading ? (
                     <ActivityIndicator size="large" color="#4CAF50" style={{ marginTop: 40 }} />
-                ) : habits.length === 0 ? (
-                    <View style={styles.emptyContainer}>
-                        <Typography variant="body" color="#777">
-                            You don’t have any habits yet.
-                        </Typography>
-                        <Typography variant="body" color="#777" style={{ marginBottom: 16 }}>
-                            Tap below to create your first one!
-                        </Typography>
-                        <Button label="Add Habit" onPress={() => setAddModalVisible(true)} />
-                    </View>
-                ) : (
+                        ) : habits.length === 0 ? (
+                            <View style={styles.emptyContainer}>
+
+                                <Typography variant="body" color="#777" style={{ marginBottom: 16 }}>
+                                    You don’t have any habits yet. Tap below to create your first one!
+                                </Typography>
+                                
+                                <Button label="    Add My Habit    " onPress={() => setAddModalVisible(true)} />
+                                <Button label="Add AI-Powered Habits" onPress={() => setAddAIModalVisible(true)} style={{ marginTop: 10 }} />
+                            </View>
+                        ) : (
                     <>
                         <FlatList
                             data={habits}
@@ -351,11 +401,12 @@ export default function HabitsPage()
                                 <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
                             }
                         />
-                        <Button label="Add Habit" onPress={() => setAddModalVisible(true)} />
+                        <Button label="    Add My Habit    " onPress={() => setAddModalVisible(true)} />
+                        <Button label="Add AI-Powered Habits" onPress={() => setAddAIModalVisible(true)} style={{ marginTop: 10 }} />
                     </>
                 )}
 
-                {/* View/Edit Habit Modal */}
+                {/* ----------------- View/Edit Habit Modal ----------------- */}
                 <Modal
                     visible={modalVisible}
                     animationType="slide"
@@ -402,7 +453,7 @@ export default function HabitsPage()
                     </View>
                 </Modal>
 
-                {/* Add Habit Modal */}
+                {/* ----------------- Add Habit Modal ----------------- */}
                 <Modal
                     visible={addModalVisible}
                     animationType="slide"
@@ -411,14 +462,14 @@ export default function HabitsPage()
                 >
                     <View style={styles.modalContainer}>
                         <View style={styles.modalContent}>
-                            <Typography variant="header" bold>
+                            <Typography variant="header" bold >
                                 Add New Habit
                             </Typography>
                             <TextInput
                                 value={newHabitName}
                                 onChangeText={setNewHabitName}
-                                style={styles.input}
-                                placeholder="Habit name"
+                                style={[styles.input, { marginTop: 20 }]} 
+                                placeholder="Habit Name"
                             />
                             <TextInput
                                 value={newHabitDescription}
@@ -427,12 +478,90 @@ export default function HabitsPage()
                                 placeholder="Description (optional)"
                                 multiline
                             />
-                            <Button label="Add" onPress={handleAddHabit} />
-                            <Button label="Cancel" onPress={() => setAddModalVisible(false)} />
+                            <Button label="Add" onPress={handleAddHabit} style={{ marginTop: 5 }}/>
+                            <Button label="Cancel" onPress={() => setAddModalVisible(false)} style={{ marginTop: 10 }} />
                         </View>
                     </View>
                 </Modal>
 
+                {/* ----------------- Add AI-Generated Habit Modal ----------------- */}
+                <Modal
+                    visible={addAIModalVisible}
+                    animationType="slide"
+                    transparent={true}
+                    onRequestClose={() => setAddAIModalVisible(false)}
+                >
+                    <View style={styles.modalContainer}>
+                        <View style={styles.modalContent}>
+                            <Typography variant="header" bold>
+                                AI Habits
+                            </Typography>
+                            
+                            {/* User Input */}
+                            {!showAiResults && (
+                                <>
+                                    <TextInput
+                                        value={goalName}
+                                        onChangeText={setGoalName}
+                                        style={styles.input}                                      
+                                        placeholder="Enter your goal"
+                                    />
+
+                                    <Button
+                                        label="Generate AI Habit Ideas"
+                                        onPress={handleGenerateAIHabits}
+                                    />
+
+                                    <Button
+                                        label="Cancel"
+                                        onPress={() => setAddAIModalVisible(false)}
+                                        style={{ marginTop: 10 }}
+                                    />
+                                </>
+                            )}
+
+                            {/* RESULTS VIEW */}
+                            {showAiResults && (
+                                <>
+                                    <Typography variant="body" style={{ marginVertical: 8 }}>
+                                        Here are your AI-generated habits to help you reach your goal. 
+                                        To add them to your habit list, check the box and click add.
+                                    </Typography>
+
+                                    {aiHabits.map((habit, index) => (
+                                        <View key={index} style={{ marginBottom: 20 }}>
+                                            <Checkbox
+                                                // value={isChecked}
+                                                // disabled={isChecked}                       
+                                                // onValueChange={() => !isChecked && handleToggleHabit(item)} // guard click
+                                                // color={isChecked ? "#4CAF50" : undefined}
+                                                />
+                                            <Typography variant="subheader" bold>
+                                                {habit.strHabit}
+                                            </Typography>
+                                            <Typography variant="bodysmall" color="#666">
+                                                {habit.strDescription}
+                                            </Typography>
+                                        </View>
+                                    ))}
+
+                                    <Button
+                                        label="Close"
+                                        onPress={() => {
+                                            setShowAiResults(false);
+                                            setAddAIModalVisible(false);
+                                            setGoalName("");
+                                            setAiHabits([]);
+                                        }}
+                                        style={{ marginTop: 10 }}
+                                    />
+                                </>
+                            )}
+                        </View>
+                    </View>
+                </Modal>
+
+                {/* ----------------- Good Job Modal ----------------- */}           
                 <Modal visible={showCongrats} transparent animationType="none">
                     <View style={styles.congratsOverlay}>
                         <Animated.View style={[styles.congratsCard, { opacity: fadeAnimation }]}>

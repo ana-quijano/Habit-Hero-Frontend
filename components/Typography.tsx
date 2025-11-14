@@ -9,6 +9,7 @@ type TextVariant =
   | "header"
   | "subheader"
   | "body"
+  | "bodysmall"
   | "caption"
   | "button"
   | "bodylarge"
@@ -58,18 +59,28 @@ const styles = StyleSheet.create({
   header: {
     fontSize: typography.sizes.xlarge,
     fontFamily: typography.fontFamilies.stardewtitle,
+    lineHeight: typography.sizes.xlarge * 1.3,
   },
   subheader: {
-    fontSize: typography.sizes.xlarge,
+    fontSize: typography.sizes.large,
     fontFamily: typography.fontFamilies.stardewbasic,
+    lineHeight: typography.sizes.xlarge * 1.15,
   },
   body: {
-    fontSize: typography.sizes.medium,
-    fontFamily: typography.fontFamilies.stardewbasic,
+    //fontSize: typography.sizes.medium,
+    //fontFamily: "typography.fontFamilies.stardewbasic",
+    fontSize: 20,
+    fontFamily: "Helvetica",
+    color: "#000000",
   },
   bodylarge: {
     fontSize: typography.sizes.large,
     fontFamily: typography.fontFamilies.stardewbasic,
+  },
+  bodysmall: {
+    fontSize: 15,
+    fontFamily: "Helvetica",
+    color: "#000000",
   },
   caption: {
     fontSize: typography.sizes.small,
