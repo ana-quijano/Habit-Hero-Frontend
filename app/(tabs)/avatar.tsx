@@ -146,7 +146,20 @@ export default function AvatarPage() {
       const data = await res.json();
 
       // Expecting: { items: [{ id, name, slug, quantity }, ...] }
-      setInventory(Array.isArray(data?.items) ? data.items : []);
+      setInventory(
+        Array.isArray(data?.items)
+          ? data.items
+            // make sure quantity is always a number
+            .map((i: any) => ({
+              ...i,
+              quantity: i.quantity ?? 0,
+            }))
+            // keep a stable order for the slots
+            .sort(
+              (a: any, b: any) => Number(a.id) - Number(b.id)
+            )
+          : []
+      );
     } catch (err) {
       console.error("Inventory load error:", err);
       Alert.alert("Error", "Failed to load inventory.");
@@ -195,7 +208,6 @@ export default function AvatarPage() {
       () =>
         PanResponder.create({
           onStartShouldSetPanResponder: () => true,
-
           onPanResponderGrant: (_evt, gesture) => {
             // Begin drag visual feedback
             Animated.timing(glowAnim, {
@@ -240,58 +252,65 @@ export default function AvatarPage() {
             const consumedId = item.id;
             const itemSlug = item.slug;
 
+            // 🔹 snapshot of inventory for rollback
+            const previousInventory = [...inventory];
+
             setDraggingItem(null);
 
             if (droppedOnAvatar) {
-              // 1️⃣ Optimistically update inventory (instant feedback)
+              // 1️⃣ Optimistically update inventory
               setInventory((prev) =>
                 prev
                   .map((i) =>
                     i.id === consumedId
-                      ? { ...i, quantity: (i.quantity || 1) - 1 }
+                      ? { ...i, quantity: i.quantity - 1 }
                       : i
                   )
-                  .filter((i) => (i.quantity ?? 1) > 0)
+                  .filter((i) => i.quantity > 0)
               );
 
               // 2️⃣ Visual feedback
               animateEat();
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => { });
+              Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Success
+              ).catch(() => { });
 
               // 3️⃣ Backend call
-              fetch(`${baseUrl}/api/avatar/updateInventory/${numericUserId}/${itemSlug}`, {
-                method: "GET",
-              })
+              fetch(
+                `${baseUrl}/api/avatar/updateInventory/${numericUserId}/${itemSlug}`,
+                {
+                  method: "GET",
+                }
+              )
                 .then(async (res) => {
                   if (!res.ok) throw new Error("Failed to update inventory");
                   const data = await res.json();
 
-                  // 4️⃣ Replace inventory with server truth
-                  setInventory(Array.isArray(data.items) ? data.items : []);
+                  // sort + normalize from backend
+                  setInventory(
+                    Array.isArray(data.items)
+                      ? data.items
+                        .map((i: any) => ({
+                          ...i,
+                          quantity: i.quantity ?? 0,
+                        }))
+                        .sort(
+                          (a: any, b: any) =>
+                            Number(a.id) - Number(b.id)
+                        )
+                      : []
+                  );
                 })
                 .catch((err) => {
-                  console.error(err);
-                  Alert.alert("Error", "Failed to update inventory. Reverting changes.");
-
-                  // 5️⃣ Roll back optimistic update
-                  setInventory((prev) => {
-                    const exists = prev.find((i) => i.id === consumedId);
-                    if (exists) {
-                      // If item still exists, restore quantity
-                      return prev.map((i) =>
-                        i.id === consumedId
-                          ? { ...i, quantity: (i.quantity ?? 0) + 1 }
-                          : i
-                      );
-                    } else {
-                      // If item was fully removed, re-add it
-                      return [...prev, { ...item, quantity: 1 }];
-                    }
-                  });
+                  console.error("Inventory update failed:", err);
+                  // 4️⃣ Roll back on error
+                  setInventory(previousInventory);
                 });
             } else {
               // Cancel drag
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
+              Haptics.impactAsync(
+                Haptics.ImpactFeedbackStyle.Light
+              ).catch(() => { });
             }
           },
 
@@ -304,9 +323,9 @@ export default function AvatarPage() {
             }).start();
           },
         }),
-      [avatarLayout]
+      // 🔹 include inventory so the snapshot is fresh
+      [avatarLayout, inventory]
     );
-
 
   // Stationary slots row (single row) — larger sizing
   const renderSlotsRow = () => {
@@ -395,10 +414,10 @@ export default function AvatarPage() {
               styles.avatarBox,
               {
                 transform: [{ scale: scaleAnim }],
-                shadowOpacity: glowAnim.interpolate({
+                shadowOpacity: (glowAnim as unknown as Animated.AnimatedInterpolation<number>).interpolate({
                   inputRange: [0, 1],
                   outputRange: [0.15, 0.45],
-                }),
+                }) as unknown as number,
               },
             ]}
           >

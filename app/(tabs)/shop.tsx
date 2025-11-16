@@ -159,7 +159,6 @@ export default function ShopPage() {
                         {item.name.toUpperCase()}
                     </Typography>
                 </View>
-
                 <View style={styles.itemRight}>
                     <Typography size={18} bold>
                         {item.price}
@@ -195,7 +194,7 @@ export default function ShopPage() {
 
     return (
         <ImageBackground
-            source={require("@/assets/images/background4.png")}
+            source={require("@/assets/images/background5.png")}
             style={styles.background}
             resizeMode="cover"
         >
@@ -220,7 +219,7 @@ export default function ShopPage() {
                             TOTAL
                         </Typography>
                         <Typography size={22} bold>
-                            {totalCost}$
+                            {totalCost}p
                         </Typography>
                     </View>
 
@@ -277,7 +276,7 @@ const styles = StyleSheet.create({
         paddingTop: spacing.lg,
     },
     shopTitle: {
-        fontSize: 28,
+        fontSize: 35,
         marginBottom: spacing.sm,
     },
     pointsText: {
