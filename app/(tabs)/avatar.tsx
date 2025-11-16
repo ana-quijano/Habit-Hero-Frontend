@@ -145,6 +145,11 @@ export default function AvatarPage() {
 
       const data = await res.json();
 
+      // Load avatar stats if backend sends them
+      if (data.health !== undefined) setHealth(data.health);
+      if (data.happiness !== undefined) setHappiness(data.happiness);
+
+
       // Expecting: { items: [{ id, name, slug, quantity }, ...] }
       setInventory(
         Array.isArray(data?.items)
@@ -285,7 +290,6 @@ export default function AvatarPage() {
                 .then(async (res) => {
                   if (!res.ok) throw new Error("Failed to update inventory");
                   const data = await res.json();
-
                   // sort + normalize from backend
                   setInventory(
                     Array.isArray(data.items)
@@ -300,6 +304,11 @@ export default function AvatarPage() {
                         )
                       : []
                   );
+
+                  // ⭐ Update avatar stats from backend
+                  if (data.health !== undefined) setHealth(data.health);
+                  if (data.happiness !== undefined) setHappiness(data.happiness);
+
                 })
                 .catch((err) => {
                   console.error("Inventory update failed:", err);
@@ -396,7 +405,7 @@ export default function AvatarPage() {
 
   return (
     <ImageBackground
-      source={require("@/assets/images/background2.png")}
+      source={require("@/assets/images/background6.png")}
       style={styles.background}
       resizeMode="cover"
     >
@@ -545,6 +554,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
+    backgroundColor: colors.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowRadius: 14,
     shadowOpacity: 0.2,
@@ -579,38 +589,47 @@ const styles = StyleSheet.create({
   },
 
   // Stationary single row of larger slots
+  // OPTION 1 – Wide Shelf Row
+  // OPTION 2 – Pixel Crate Row
+  // OPTION 2 – Responsive Pixel Crate Row
   slotsRow: {
     flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.md,
-    paddingHorizontal: spacing.xl,
-    marginBottom: spacing.lg,
-  },
-  emptySlot: {
-    width: 60,
-    height: 60,
-    borderWidth: 2,
-    borderColor: "#000",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#E5F6E5",
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: "rgba(0,0,0,0.15)",
     borderRadius: 12,
+    width: "92%",
+    alignSelf: "center",
+    marginTop: spacing.sm,
   },
+
   filledSlot: {
-    width: 70,
-    height: 70,
-    borderWidth: 2,
-    borderColor: "#000",
-    backgroundColor: "#fff",
-    borderRadius: 12,
+    width: "17%",                 // ✔ Auto-fits 5 slots
+    aspectRatio: 1,               // ✔ Makes perfect squares
+    backgroundColor: "#dcd2b1",
+    borderWidth: 3,
+    borderColor: "#8b6c42",
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
   },
+
+  emptySlot: {
+    width: "17%",                 // ✔ Same responsive width
+    aspectRatio: 1,
+    backgroundColor: "#f2ead2",
+    borderWidth: 3,
+    borderColor: "#8b6c42",
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
   itemTouchArea: {
-    width: 84,
-    height: 84,
+    width: "100%",
+    height: "100%",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -689,15 +708,19 @@ const styles = StyleSheet.create({
   },
   quantityBadge: {
     position: "absolute",
-    bottom: 2,
-    right: 4,
-    backgroundColor: "rgba(0,0,0,0.7)",
-    borderRadius: 8,
-    paddingHorizontal: 4,
+    bottom: -4,
+    right: -6,
+    backgroundColor: "#000",
+    borderWidth: 2,
+    borderColor: "#fff",
+    paddingHorizontal: 6,
     paddingVertical: 1,
+    borderRadius: 4,
+    transform: [{ scale: 1.1 }],
   },
+
   statusBox: {
-    backgroundColor: "rgba(255,255,255,0.54)",
+    backgroundColor: "rgba(255, 255, 255, 0)",
     padding: 16,
     borderRadius: 12,
     width: "90%",             // keep it responsive
