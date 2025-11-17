@@ -2,7 +2,7 @@ import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import {
     Alert,
@@ -54,6 +54,8 @@ type ShopItem = {
 };
 
 export default function ShopPage() {
+    const { userId } = useLocalSearchParams<{ userId: string }>();
+    const numericUserId = parseInt(userId || "0", 10);
     const [items] = useState<ShopItem[]>([
         { id: 1, name: "Water", slug: "water", price: 1 },
         { id: 2, name: "Carrot", slug: "carrot", price: 10 },
@@ -117,8 +119,9 @@ export default function ShopPage() {
         setShowConfirm(false);
         try {
             const payload = {
+                userId: numericUserId,
                 items: Object.entries(quantities).map(([id, qty]) => ({
-                    id,
+                    id: Number(id),
                     quantity: qty,
                 })),
             };
@@ -130,10 +133,11 @@ export default function ShopPage() {
             });
 
             if (res.ok) {
-                setPoints((p) => p - totalCost);
+                const data = await res.json();
+                setPoints(data.points);
                 setQuantities({});
                 Alert.alert("Purchase complete!", "Your items have been added to inventory.");
-                router.replace("/(tabs)/avatar");
+                router.replace(`/(tabs)/avatar?userId=${numericUserId}`);
             } else {
                 Alert.alert("Error", "Purchase failed. Try again later.");
             }
@@ -142,7 +146,7 @@ export default function ShopPage() {
             Alert.alert("Error", "Unable to connect to the server.");
         }
     };
-
+    
     const renderItem = ({ item }: { item: ShopItem }) => {
         const src = ITEM_ASSETS[item.slug] ?? FALLBACK_ASSET;
         const qty = quantities[item.id] || 0;
@@ -155,7 +159,6 @@ export default function ShopPage() {
                         {item.name.toUpperCase()}
                     </Typography>
                 </View>
-
                 <View style={styles.itemRight}>
                     <Typography size={18} bold>
                         {item.price}
@@ -191,7 +194,7 @@ export default function ShopPage() {
 
     return (
         <ImageBackground
-            source={require("@/assets/images/background4.png")}
+            source={require("@/assets/images/background5.png")}
             style={styles.background}
             resizeMode="cover"
         >
@@ -216,7 +219,7 @@ export default function ShopPage() {
                             TOTAL
                         </Typography>
                         <Typography size={22} bold>
-                            {totalCost}$
+                            {totalCost}p
                         </Typography>
                     </View>
 
@@ -273,7 +276,7 @@ const styles = StyleSheet.create({
         paddingTop: spacing.lg,
     },
     shopTitle: {
-        fontSize: 28,
+        fontSize: 35,
         marginBottom: spacing.sm,
     },
     pointsText: {
