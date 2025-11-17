@@ -26,7 +26,7 @@ export default function HomeScreen() {
           <View style={styles.icon}>
           </View>
 
-          <Typography variant="header" bold style={{ marginTop: 1 }}>
+          <Typography variant="header" bold style={{ marginTop: 1, paddingBottom: 50 }}>
             Hello, {username ?? "Hero"}!
           </Typography>
 
@@ -106,12 +106,12 @@ const styles = StyleSheet.create({
   menuContainer: {
     width: "85%",
     alignItems: "center",
-    gap: 40,
+    gap: 20,
   },
   menuButton: {
     backgroundColor: colors.primary,
     width: "100%",
-    paddingVertical: 25,
+    paddingVertical: 20,
     borderRadius: 10,
     borderWidth: 2,
     borderColor: colors.darksecondary,

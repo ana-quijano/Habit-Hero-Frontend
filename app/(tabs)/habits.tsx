@@ -8,6 +8,7 @@ import {
     ActivityIndicator,
     Alert,
     Animated,
+    Easing,
     FlatList,
     ImageBackground,
     Modal,
@@ -15,7 +16,7 @@ import {
     StyleSheet,
     TextInput,
     TouchableOpacity,
-    View,
+    View
 } from "react-native";
 
 //const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
@@ -50,6 +51,7 @@ export default function HabitsPage()
     const [goalName, setGoalName] = useState("");
     const [aiHabits, setAiHabits] = useState<AIHabitSuggestion[]>([]);
     const [showAiResults, setShowAiResults] = useState(false);
+    const [selectedHabits, setSelectedHabits] = useState<boolean[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const { userId } = useLocalSearchParams<{ userId: string }>();
@@ -58,6 +60,7 @@ export default function HabitsPage()
     const [points, setPoints] = useState<number>(0);            
     const [showCongrats, setShowCongrats] = useState(false);
     const fadeAnimation = React.useRef(new Animated.Value(0)).current;
+    const scaleAnimation = React.useRef(new Animated.Value(0.9)).current;
 
     const fetchHabits = async () => 
     {
@@ -178,6 +181,64 @@ export default function HabitsPage()
         }
     };
 
+    const toggleHabitSelected = (index: number) => {
+        setSelectedHabits(prev => {
+            const copy = [...prev];
+            copy[index] = !copy[index];
+            return copy;
+        });
+    };
+
+    // ------------------------ ADD SELECTED AI HABITS ------------------------
+    const handleAddSelectedAiHabits = async () => {
+    // Filter selected AI habits
+        const selected = aiHabits.filter((_, index) => selectedHabits[index]);
+
+        if (selected.length === 0) {
+            Alert.alert("No habits selected", "Please select at least one habit to add.");
+            return;
+        }
+
+        try {
+            setLoading(true);
+
+            const response = await fetch(`${baseUrl}/api/habits/addaihabits`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    IntUserId: numericUserId,
+                    Habits: selected.map(h => ({
+                        StrHabit: h.strHabit,
+                        StrDescription: h.strDescription,
+                    })),
+                }),
+            });
+
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(message || "Failed to add AI habits.");
+            }
+
+            // ⬇️ API returns today's habit OCCURRENCES, but they match your Habit interface
+            const updatedHabits: Habit[] = await response.json();
+
+            // Update the habits state you already use to render today's list
+            setHabits(updatedHabits);
+
+            // Cleanup: close AI modal + reset AI state
+            setShowAiResults(false);
+            setAddAIModalVisible(false);
+            setGoalName("");
+            setAiHabits([]);
+            setSelectedHabits([]);
+        } catch (error: any) {
+            Alert.alert("Error", error.message ?? "Failed to add AI habits.");
+        } finally {
+            setLoading(false);
+        }
+    };
     const handleOpenHabit = (habit: Habit) => {
         setSelectedHabit(habit);
         setEditName(habit.strHabit);
@@ -194,10 +255,37 @@ export default function HabitsPage()
 
     const triggerCongrats = () => {
         setShowCongrats(true);
-        Animated.timing(fadeAnimation, { toValue: 1, duration: 200, useNativeDriver: true }).start(() => {
+
+        fadeAnimation.setValue(0);
+        scaleAnimation.setValue(0.9);
+
+        Animated.parallel([
+            Animated.timing(fadeAnimation, {
+                toValue: 1,
+                duration: 350,        // smoother fade-in
+                useNativeDriver: true,
+            }),
+            Animated.timing(scaleAnimation, {
+                toValue: 1,
+                duration: 600,        // soft zoom-in
+                easing: Easing.out(Easing.ease),
+                useNativeDriver: true,
+            }),
+        ]).start(() => {
             setTimeout(() => {
-            Animated.timing(fadeAnimation, { toValue: 0, duration: 300, useNativeDriver: true })
-                .start(() => setShowCongrats(false));
+                Animated.parallel([
+                    Animated.timing(fadeAnimation, {
+                        toValue: 0,
+                        duration: 300,
+                        useNativeDriver: true,
+                    }),
+                    Animated.timing(scaleAnimation, {
+                        toValue: 0.95,
+                        duration: 300,
+                        easing: Easing.in(Easing.ease),
+                        useNativeDriver: true,
+                    }),
+                ]).start(() => setShowCongrats(false));
             }, 1500);
         });
     };
@@ -366,29 +454,32 @@ export default function HabitsPage()
             resizeMode="cover"
         >
             <View style={styles.container}>
-                {/* Header with points */}
-                <View style={styles.headerRow}>
-                    <Typography variant="header" bold>
-                        Your Habits
-                    </Typography>
+                {/* ----------------- Points Box and Header ----------------- */}
+                <View style={[styles.headerRow, { justifyContent: "flex-end" }]}>
                     <View style={styles.pointsBox}>
-                        <Typography variant="subheader" bold color="#fff">
+                        <Typography variant="subheader" bold color="#fff" >
                             ⭐ {points}
                         </Typography>
                     </View>
                 </View>
+                <View style={[styles.headerRow, { marginTop: 20, justifyContent: "center", alignItems: "center",  }]}>
+                    <Typography variant="header" bold style={{ fontSize: 24 }}>
+                        TODAY'S HABITS
+                    </Typography>
+                </View>
 
+                {/* ----------------- Habits List ----------------- */}
                 {loading ? (
                     <ActivityIndicator size="large" color="#4CAF50" style={{ marginTop: 40 }} />
                         ) : habits.length === 0 ? (
                             <View style={styles.emptyContainer}>
 
                                 <Typography variant="body" color="#777" style={{ marginBottom: 16 }}>
-                                    You don’t have any habits yet. Tap below to create your first one!
+                                    You don’t have any habits yet... Tap below to create your first one or get AI-generated habit ideas.
                                 </Typography>
                                 
-                                <Button label="    Add My Habit    " onPress={() => setAddModalVisible(true)} />
-                                <Button label="Add AI-Powered Habits" onPress={() => setAddAIModalVisible(true)} style={{ marginTop: 10 }} />
+                                <Button label="Add My Habit" onPress={() => setAddModalVisible(true)} style = {{ width: "100%", borderWidth: 2, borderColor: colors.darksecondary }} />
+                                <Button label="Add AI Habits" onPress={() => setAddAIModalVisible(true)} style={{ marginTop: 10 , width: "100%", borderWidth: 2, borderColor: colors.darksecondary, }} />
                             </View>
                         ) : (
                     <>
@@ -401,8 +492,8 @@ export default function HabitsPage()
                                 <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
                             }
                         />
-                        <Button label="    Add My Habit    " onPress={() => setAddModalVisible(true)} />
-                        <Button label="Add AI-Powered Habits" onPress={() => setAddAIModalVisible(true)} style={{ marginTop: 10 }} />
+                        <Button label="Add My Habit" onPress={() => setAddModalVisible(true)} style = {{ width: "100%", borderWidth: 2, borderColor: colors.darksecondary }}/>
+                        <Button label="Add AI Habits" onPress={() => setAddAIModalVisible(true)} style={{ marginTop: 10, width: "100%", borderWidth: 2, borderColor: colors.darksecondary, }} />
                     </>
                 )}
 
@@ -520,7 +611,7 @@ export default function HabitsPage()
                                 </>
                             )}
 
-                            {/* RESULTS VIEW */}
+                            {/* AI-Generated Habit Ideas */}
                             {showAiResults && (
                                 <>
                                     <Typography variant="body" style={{ marginVertical: 8 }}>
@@ -528,23 +619,41 @@ export default function HabitsPage()
                                         To add them to your habit list, check the box and click add.
                                     </Typography>
 
-                                    {aiHabits.map((habit, index) => (
-                                        <View key={index} style={{ marginBottom: 20 }}>
-                                            <Checkbox
-                                                // value={isChecked}
-                                                // disabled={isChecked}                       
-                                                // onValueChange={() => !isChecked && handleToggleHabit(item)} // guard click
-                                                // color={isChecked ? "#4CAF50" : undefined}
-                                                />
-                                            <Typography variant="subheader" bold>
-                                                {habit.strHabit}
-                                            </Typography>
-                                            <Typography variant="bodysmall" color="#666">
-                                                {habit.strDescription}
-                                            </Typography>
-                                        </View>
-                                    ))}
+                                    {aiHabits.map((habit, index) => {
+                                        const isSelected = selectedHabits[index] ?? false;
 
+                                        return (
+                                            <View
+                                                key={index}
+                                                style={{
+                                                    flexDirection: "row",
+                                                    alignItems: "flex-start",
+                                                    marginBottom: 20,
+                                                }}
+                                            >
+                                                <Checkbox
+                                                    value={isSelected}
+                                                    onValueChange={() => toggleHabitSelected(index)}
+                                                    style={{ marginRight: 12, marginTop: 4 }}
+                                                />
+
+                                                <View style={{ flex: 1 }}>
+                                                    <Typography variant="subheader">
+                                                        {habit.strHabit}
+                                                    </Typography>
+                                                    <Typography variant="bodysmall" color="#666">
+                                                        {habit.strDescription}
+                                                    </Typography>
+                                                </View>
+                                            </View>
+                                        );
+                                    })}
+
+                                    <Button
+                                        label="Add AI Habits"
+                                        onPress={handleAddSelectedAiHabits}
+                                        style={{ marginTop: 10 }}
+                                    />
                                     <Button
                                         label="Close"
                                         onPress={() => {
@@ -561,13 +670,29 @@ export default function HabitsPage()
                     </View>
                 </Modal>
 
-                {/* ----------------- Good Job Modal ----------------- */}           
+                {/* ----------------- Good Job  ----------------- */}           
                 <Modal visible={showCongrats} transparent animationType="none">
                     <View style={styles.congratsOverlay}>
-                        <Animated.View style={[styles.congratsCard, { opacity: fadeAnimation }]}>
-                            <Typography variant="header" bold color="#333" style={{ textAlign: "center" }}>
-                                GOOD JOB! 👏🏼
-                            </Typography>
+                        <Animated.View
+                            style={{
+                                opacity: fadeAnimation,
+                                transform: [{ scale: scaleAnimation }],
+                            }}
+                        >
+                            <ImageBackground
+                                source={require("../../assets/images/star.png")}
+                                style={styles.starContainer}
+                                imageStyle={styles.starImage}
+                            >
+                                <Typography
+                                    variant="header"
+                                    bold
+                                    color="#333"
+                                    style={{ textAlign: "center" }}
+                                >
+                                    GOOD JOB!
+                                </Typography>
+                            </ImageBackground>
                         </Animated.View>
                     </View>
                 </Modal>
@@ -591,6 +716,7 @@ const styles = StyleSheet.create({
         borderRadius: 10,
         paddingVertical: 5,
         paddingHorizontal: 12,
+        alignItems: "flex-end"
     },
     habitItem: {
         backgroundColor: colors.background,
@@ -639,20 +765,29 @@ const styles = StyleSheet.create({
         marginVertical: 5,
     },
     congratsOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.25)",
-    justifyContent: "center",
-    alignItems: "center",
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        backgroundColor: "rgba(0,0,0,0.4)",
     },
-    congratsCard: {
-    backgroundColor: "#FFEB3B",      // bright yellow
-    paddingVertical: 18,
-    paddingHorizontal: 26,
-    borderRadius: 14,
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 5,
-    minWidth: 220,
+    starContainer: {
+        width: 400,
+        height: 400,
+        justifyContent: "center",
+        alignItems: "center",
     },
+    starImage: {
+        resizeMode: "contain",
+    },
+    // congratsCard: {
+    // backgroundColor: "#FFEB3B",      // bright yellow
+    // paddingVertical: 18,
+    // paddingHorizontal: 26,
+    // borderRadius: 14,
+    // shadowColor: "#000",
+    // shadowOpacity: 0.2,
+    // shadowRadius: 8,
+    // elevation: 5,
+    // minWidth: 220,
+    // },
 });

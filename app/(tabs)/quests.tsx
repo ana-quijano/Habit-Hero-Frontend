@@ -90,7 +90,7 @@ export default function QuestsPage() {
         >
             <SafeAreaView style={styles.safeArea}>
                 <View style={styles.container}>
-                    <Typography variant="header" bold style={styles.header}>
+                    <Typography variant="header" bold style={[styles.header, { paddingTop: 20 }]}>
                         QUESTS
                     </Typography>
                     <Typography variant="body" style={styles.subtext}>
