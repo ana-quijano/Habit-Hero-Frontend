@@ -61,6 +61,7 @@ export default function HabitsPage()
     const [showCongrats, setShowCongrats] = useState(false);
     const fadeAnimation = React.useRef(new Animated.Value(0)).current;
     const scaleAnimation = React.useRef(new Animated.Value(0.9)).current;
+    const pointsScale = React.useRef(new Animated.Value(1)).current;
 
     const fetchHabits = async () => 
     {
@@ -110,8 +111,7 @@ export default function HabitsPage()
     const handleToggleHabit = async (habit: Habit) => 
     {
         const occId = habit.intHabitOccurrenceId;
-        if (!occId) 
-        {
+        if (!occId) {
             Alert.alert("Error", "Missing occurrence id for this habit. Try refreshing.");
             return;
         }
@@ -120,17 +120,31 @@ export default function HabitsPage()
         const nextChecked = !currentlyChecked;
         const nextStatusId: 1 | 2 = nextChecked ? 2 : 1;
 
-        // Optional optimistic UI (points will be corrected by server response)
         const prevCompleted = completed;
         const prevPoints = points;
-        setCompleted(nextChecked ? [...completed, habit.intHabitId] : completed.filter(id => id !== habit.intHabitId));
-        if (nextChecked) setPoints(prevPoints + 10);
+
+        setCompleted(
+            nextChecked
+                ? [...completed, habit.intHabitId]
+                : completed.filter(id => id !== habit.intHabitId)
+        );
+
+        if (nextChecked) {
+            setPoints(prevPoints + 10);
+        }
 
         try {
             setLoading(true);
             await markHabit(habit.intHabitId, occId, nextStatusId);
+
             if (nextStatusId === 2) {
-                triggerCongrats(); // 🎉 show "GOOD JOB!" modal
+                // Show GOOD JOB modal immediately
+                triggerCongrats();
+
+                // 👇 Bump points AFTER the modal finishes (350 + 1500 + 300 ≈ 2150ms)
+                setTimeout(() => {
+                    bumpPoints();
+                }, 2500);
             }
         } catch (e: any) {
             setCompleted(prevCompleted);
@@ -224,10 +238,10 @@ export default function HabitsPage()
             // ⬇️ API returns today's habit OCCURRENCES, but they match your Habit interface
             const updatedHabits: Habit[] = await response.json();
 
-            // Update the habits state you already use to render today's list
+            // Update the habits list
             setHabits(updatedHabits);
 
-            // Cleanup: close AI modal + reset AI state
+            // Cleanup
             setShowAiResults(false);
             setAddAIModalVisible(false);
             setGoalName("");
@@ -239,6 +253,7 @@ export default function HabitsPage()
             setLoading(false);
         }
     };
+
     const handleOpenHabit = (habit: Habit) => {
         setSelectedHabit(habit);
         setEditName(habit.strHabit);
@@ -253,6 +268,23 @@ export default function HabitsPage()
         setRefreshing(false);
     };
 
+    // ------------------------ ANIMATE POINTS ------------------------
+    const bumpPoints = () => {
+        Animated.sequence([
+            Animated.timing(pointsScale, {
+                toValue: 3,      // how big it grows
+                duration: 200,      // how fast it grows
+                useNativeDriver: true,
+            }),
+            Animated.timing(pointsScale, {
+                toValue: 1,         // back to normal
+                duration: 200,
+                useNativeDriver: true,
+            }),
+        ]).start();
+    };
+
+    // ------------------------ SHOW GOOD JOB STAR ------------------------
     const triggerCongrats = () => {
         setShowCongrats(true);
 
@@ -285,11 +317,13 @@ export default function HabitsPage()
                         easing: Easing.in(Easing.ease),
                         useNativeDriver: true,
                     }),
-                ]).start(() => setShowCongrats(false));
+                ]).start(() => {
+                    setShowCongrats(false);
+                });
             }, 1500);
         });
     };
-
+    
     // ------------------------ DELETE HABIT ------------------------
     const handleDeleteHabit = async () => {
         if (!selectedHabit) return;
@@ -457,9 +491,11 @@ export default function HabitsPage()
                 {/* ----------------- Points Box and Header ----------------- */}
                 <View style={[styles.headerRow, { justifyContent: "flex-end" }]}>
                     <View style={styles.pointsBox}>
-                        <Typography variant="subheader" bold color="#fff" >
-                            ⭐ {points}
-                        </Typography>
+                        <Animated.View style={{ transform: [{ scale: pointsScale }] }}>
+                            <Typography variant="subheader" bold color="#fff" >
+                                ⭐ {points}
+                            </Typography>
+                        </Animated.View>
                     </View>
                 </View>
                 <View style={[styles.headerRow, { marginTop: 20, justifyContent: "center", alignItems: "center",  }]}>
