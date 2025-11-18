@@ -67,10 +67,10 @@ const styles = StyleSheet.create({
     lineHeight: typography.sizes.xlarge * 1.15,
   },
   body: {
-    //fontSize: typography.sizes.medium,
-    //fontFamily: "typography.fontFamilies.stardewbasic",
-    fontSize: 20,
-    fontFamily: "Helvetica",
+    fontSize: typography.sizes.medium,
+    fontFamily: typography.fontFamilies.stardewbasic,
+    // fontSize: 20,
+    // fontFamily: "Helvetica",
     color: "#000000",
   },
   bodylarge: {
@@ -78,8 +78,10 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamilies.stardewbasic,
   },
   bodysmall: {
-    fontSize: 15,
-    fontFamily: "Helvetica",
+    fontSize: typography.sizes.medium,
+    fontFamily: typography.fontFamilies.stardewbasic,
+    // fontSize: 15,
+    // fontFamily: "Helvetica",
     color: "#000000",
   },
   caption: {

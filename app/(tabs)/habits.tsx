@@ -22,7 +22,8 @@ import {
 //const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
 const baseUrl = "http://192.168.4.69:7098";
 
-interface Habit {
+interface Habit 
+{
     intHabitId: number;
     intHabitOccurrenceId?: number;
     strHabit: string;
@@ -31,7 +32,8 @@ interface Habit {
     strStatus: string;
 }
 
-interface AIHabitSuggestion {
+interface AIHabitSuggestion 
+{
     strHabit: string;
     strDescription: string;
 }
@@ -141,7 +143,7 @@ export default function HabitsPage()
                 // Show GOOD JOB modal immediately
                 triggerCongrats();
 
-                // 👇 Bump points AFTER the modal finishes (350 + 1500 + 300 ≈ 2150ms)
+                // Bump points AFTER the modal finishes (350 + 1500 + 300 ≈ 2150ms)
                 setTimeout(() => {
                     bumpPoints();
                 }, 2500);
@@ -235,7 +237,7 @@ export default function HabitsPage()
                 throw new Error(message || "Failed to add AI habits.");
             }
 
-            // ⬇️ API returns today's habit OCCURRENCES, but they match your Habit interface
+            // API returns today's habit occurence
             const updatedHabits: Habit[] = await response.json();
 
             // Update the habits list
