@@ -1,85 +1,105 @@
 import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
+import { useUser } from "@/context/UserContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
-import * as ImagePicker from "expo-image-picker";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+    Alert,
     FlatList,
-    Image,
     ImageBackground,
     Modal,
     StyleSheet,
     TextInput,
     TouchableOpacity,
-    View,
+    View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+
+//const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+const baseUrl = "http://192.168.4.69:7098";
+
 type Quest = {
-    id: number;
-    title: string;
-    description: string;
-    members: string[];
-    photo?: string;
-    completed: boolean;
+    intQuestId: number;
+    strQuestName: string;
+    decPointsPot: number;
 };
 
 export default function QuestsPage() {
+    // Passing userId through UserContext
+    const { user, setUser } = useUser();
+    const numericUserId = user?.userId ?? 0;
+
+    const [loading, setLoading] = useState(true);
     const [quests, setQuests] = useState<Quest[]>([]);
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newTitle, setNewTitle] = useState("");
     const [newDescription, setNewDescription] = useState("");
     const [selectedQuest, setSelectedQuest] = useState<Quest | null>(null);
 
-    // Create new quest
-    const handleCreateQuest = () => {
-        if (!newTitle.trim()) return;
-        const newQuest: Quest = {
-            id: Date.now(),
-            title: newTitle,
-            description: newDescription,
-            members: ["You", "Friend1", "Friend2"], // mock friends for now
-            completed: false,
-        };
-        setQuests((prev) => [...prev, newQuest]);
-        setShowCreateModal(false);
-        setNewTitle("");
-        setNewDescription("");
-    };
+    // Fetch Quests
+    const fetchQuests = async () =>
+    {
+        try
+        {
+            setLoading(true);
+            console.log("numericUserId:", numericUserId);
+            const response = await fetch(`${baseUrl}/api/quests/${numericUserId}`, { method: "GET" });
+            if (!response.ok)
+            {
+                throw new Error("Failed to fetch quests!!!");
+            }
 
-    // Complete quest (with photo proof)
-    const handleCompleteQuest = async (quest: Quest) => {
-        const result = await ImagePicker.launchCameraAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Images,
-            allowsEditing: true,
-            quality: 0.7,
-        });
-
-        if (!result.canceled && result.assets.length > 0) {
-            const updated = quests.map((q) =>
-                q.id === quest.id ? { ...q, completed: true, photo: result.assets[0].uri } : q
-            );
-            setQuests(updated);
-            setSelectedQuest(null);
+            const data = await response.json();
+            const questList: Quest[] = Array.isArray(data.quests) ? data.quests : [];
+            setQuests(questList);
+        }
+        catch (error: any) 
+        {
+            Alert.alert("Error", error.message);
+            setQuests([]);
+        } 
+        finally 
+        {
+            setLoading(false);
         }
     };
 
+    useEffect(() => {
+            fetchQuests();
+        }, []);
+
+    // Create new quest
+    const handleCreateQuest = async () => {
+        // if (!newTitle.trim()) return;
+        // const quest: Quest = {
+        //     id: Date.now(),
+        //     title: newTitle, 
+
+        //     completed: false,
+        // };
+        // setQuests((prev) => [...prev, newQuest]);
+        // setShowCreateModal(false);
+        // setNewTitle("");
+        // setNewDescription("");
+    };
+
     const renderQuest = ({ item }: { item: Quest }) => (
-        <TouchableOpacity
-            onPress={() => setSelectedQuest(item)}
-            style={[
-                styles.questBox,
-                item.completed && { backgroundColor: "#C8F8B6" },
-            ]}
-        >
-            <Typography bold size={18}>
-                {item.title}
-            </Typography>
-            <Typography size={14} style={{ opacity: 0.8 }}>
-                {item.members.length} members
-            </Typography>
-        </TouchableOpacity>
+        <View style={styles.habitItem}>
+        <View style={styles.habitRow}>
+            <TouchableOpacity onPress={() => setSelectedQuest(item)}>
+
+                <Typography variant="subheader" >
+                    {item.strQuestName}
+                </Typography>
+
+                <Typography variant="smallertext" color="#666">
+                    {item.decPointsPot}
+                </Typography>
+            </TouchableOpacity>
+        </View>
+        </View>
     );
 
     return (
@@ -93,9 +113,6 @@ export default function QuestsPage() {
                     <Typography variant="header" bold style={[styles.header, { paddingTop: 20 }]}>
                         QUESTS
                     </Typography>
-                    <Typography variant="body" style={styles.subtext}>
-                        Join or create group habits with your friends 🌱
-                    </Typography>
 
                     <Button
                         label="Create New Quest"
@@ -105,7 +122,7 @@ export default function QuestsPage() {
 
                     <FlatList
                         data={quests}
-                        keyExtractor={(it) => String(it.id)}
+                        keyExtractor={(it) => String(it.intQuestId)}
                         renderItem={renderQuest}
                         contentContainerStyle={styles.listContainer}
                         ListEmptyComponent={
@@ -149,53 +166,6 @@ export default function QuestsPage() {
                                 </TouchableOpacity>
                             </View>
                         </View>
-                    </Modal>
-
-                    {/* Quest Detail Modal */}
-                    <Modal
-                        transparent
-                        animationType="fade"
-                        visible={!!selectedQuest}
-                        onRequestClose={() => setSelectedQuest(null)}
-                    >
-                        {selectedQuest && (
-                            <View style={styles.modalOverlay}>
-                                <View style={styles.modalBox}>
-                                    <Typography size={22} bold>
-                                        {selectedQuest.title}
-                                    </Typography>
-                                    <Typography>{selectedQuest.description}</Typography>
-                                    <Typography style={{ marginVertical: spacing.sm }}>
-                                        Members: {selectedQuest.members.join(", ")}
-                                    </Typography>
-
-                                    {selectedQuest.completed ? (
-                                        <>
-                                            <Typography bold>✅ Completed!</Typography>
-                                            {selectedQuest.photo && (
-                                                <Image
-                                                    source={{ uri: selectedQuest.photo }}
-                                                    style={styles.photoPreview}
-                                                />
-                                            )}
-                                        </>
-                                    ) : (
-                                        <Button
-                                            label="Mark Complete (Take Photo)"
-                                            onPress={() => handleCompleteQuest(selectedQuest)}
-                                            style={{ backgroundColor: "#B5F2A0" }}
-                                        />
-                                    )}
-
-                                    <TouchableOpacity
-                                        onPress={() => setSelectedQuest(null)}
-                                        style={{ marginTop: spacing.sm }}
-                                    >
-                                        <Typography>Close</Typography>
-                                    </TouchableOpacity>
-                                </View>
-                            </View>
-                        )}
                     </Modal>
                 </View>
             </SafeAreaView>
@@ -267,5 +237,19 @@ const styles = StyleSheet.create({
         marginTop: spacing.md,
         borderWidth: 2,
         borderColor: "#000",
+    },
+    habitItem: {
+        backgroundColor: colors.background,
+        borderRadius: 12,
+        padding: 15,
+        marginVertical: 8,
+        shadowColor: "#000",
+        shadowOpacity: 0.1,
+        shadowRadius: 3,
+        elevation: 2,
+    },
+    habitRow: {
+        flexDirection: "row",
+        alignItems: "center",
     },
 });

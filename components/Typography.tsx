@@ -13,7 +13,9 @@ type TextVariant =
   | "caption"
   | "button"
   | "bodylarge"
-  | "title";
+  | "title"
+  | "smalltext"
+  | "smallertext";
 
 interface TypographyProps extends TextProps {
   variant?: TextVariant;
@@ -102,5 +104,15 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xxl,
     fontFamily: typography.fontFamilies.stardewtitle,
     fontWeight: typography.weights.bold,
+  },
+  smalltext: { 
+    fontSize: 18,
+    fontFamily: "Helvetica",
+    color: "#000000",
+  },
+  smallertext: {
+    fontSize: 15,
+    fontFamily: "Helvetica",
+    color: "#000000",
   }
 });

@@ -1,9 +1,10 @@
 import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
+import { useUser } from "@/context/UserContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import * as Haptics from "expo-haptics";
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -38,15 +39,13 @@ const ITEM_ASSETS: Record<string, number> = {
   tomato: require("@/assets/crops/Tomato.png"),
   rhubarb: require("@/assets/crops/Rhubarb.png"),
   eggplant: require("@/assets/crops/Eggplant.png"),
-
 };
 
 const FALLBACK_ASSET = require("@/assets/crops/Tomato.png");
 
 // Change this if you use env-config; kept explicit for clarity
-const baseUrl =
-  "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-//const baseUrl = "http://192.168.4.69:7098";
+// const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+const baseUrl = "http://192.168.4.69:7098";
 type InventoryItem = {
   id: number | string;
   name: string;
@@ -99,8 +98,8 @@ const StatBar = ({ label, value, color }: { label: string; value: number; color:
 };
 
 export default function AvatarPage() {
-  const { userId } = useLocalSearchParams<{ userId: string }>();
-  const numericUserId = parseInt(userId || "0", 10);
+  const { user, setUser } = useUser();
+  const numericUserId = user?.userId ?? 0;
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);

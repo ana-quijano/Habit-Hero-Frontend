@@ -1,16 +1,19 @@
 import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
+import { useUser } from "@/context/UserContext";
 import { colors } from "@/theme/colors"; // uses your theme
 import { spacing } from "@/theme/spacing";
-import { Href, Link, useLocalSearchParams } from "expo-router";
+import { Href, Link } from "expo-router";
 import React from "react";
 import { ImageBackground, ScrollView, StyleSheet, View } from "react-native";
 
 
-
 export default function HomeScreen() {
 
-  const { userId, username } = useLocalSearchParams<{ userId?: string; username?: string }>();
+  // const { userId, username } = useLocalSearchParams<{ userId?: string; username?: string }>();
+  const { user } = useUser();
+  const userId = user?.userId ?? 0;
+  const username = user?.username
 
   return (
     <ImageBackground

@@ -1,3 +1,4 @@
+import { useUser } from "@/context/UserContext";
 import { Href, Link, router } from "expo-router";
 import React, { useState } from "react";
 import { ImageBackground, Keyboard, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
@@ -11,6 +12,8 @@ import { spacing } from "../../theme/spacing";
 export default function SignInScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  const { setUser } = useUser();
 
   //const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
    const baseUrl = "http://192.168.4.69:7098";
@@ -39,12 +42,13 @@ export default function SignInScreen() {
       const data = await response.json();
       console.log("✅ Sign-in success:", data);
 
+      setUser({
+        userId: data.intUserId,
+        username: data.strUsername,
+      });
+
       router.replace({
         pathname: "/(tabs)/home",
-        params: { 
-          userId: String(data.intUserId),
-          username: data.strUsername
-         },
       });
     } catch (error: any) {
       alert(error.message || "Something went wrong while signing in.");

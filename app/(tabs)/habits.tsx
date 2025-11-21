@@ -1,8 +1,8 @@
 import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
+import { useUser } from "@/context/UserContext";
 import { colors } from "@/theme/colors";
 import Checkbox from 'expo-checkbox';
-import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
     ActivityIndicator,
@@ -56,8 +56,8 @@ export default function HabitsPage()
     const [selectedHabits, setSelectedHabits] = useState<boolean[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
-    const { userId } = useLocalSearchParams<{ userId: string }>();
-    const numericUserId = parseInt(userId || "0", 10);
+    const { user, setUser } = useUser();
+    const numericUserId = user?.userId ?? 0;
     const [completed, setCompleted] = useState<number[]>([]);   
     const [points, setPoints] = useState<number>(0);            
     const [showCongrats, setShowCongrats] = useState(false);
@@ -476,7 +476,7 @@ export default function HabitsPage()
                 />
                 <TouchableOpacity style={{ flex: 1, marginLeft: 10 }} onPress={() => handleOpenHabit(item)}>
                 <Typography variant="subheader" bold>{item.strHabit}</Typography>
-                <Typography variant="bodysmall" color="#666">{item.strDescription}</Typography>
+                <Typography variant="smallertext" color="#666">{item.strDescription}</Typography>
                 </TouchableOpacity>
             </View>
             </View>
@@ -512,7 +512,7 @@ export default function HabitsPage()
                         ) : habits.length === 0 ? (
                             <View style={styles.emptyContainer}>
 
-                                <Typography variant="body" color="#777" style={{ marginBottom: 16 }}>
+                                <Typography variant="smalltext" color="#777" style={{ marginBottom: 16 }}>
                                     You don’t have any habits yet... Tap below to create your first one or get AI-generated habit ideas.
                                 </Typography>
                                 
@@ -652,7 +652,7 @@ export default function HabitsPage()
                             {/* AI-Generated Habit Ideas */}
                             {showAiResults && (
                                 <>
-                                    <Typography variant="body" style={{ marginVertical: 8 }}>
+                                    <Typography variant="smalltext" style={{ marginVertical: 8 }}>
                                         Here are your AI-generated habits to help you reach your goal. 
                                         To add them to your habit list, check the box and click add.
                                     </Typography>
@@ -679,7 +679,7 @@ export default function HabitsPage()
                                                     <Typography variant="subheader">
                                                         {habit.strHabit}
                                                     </Typography>
-                                                    <Typography variant="bodysmall" color="#666">
+                                                    <Typography variant="smallertext" color="#666">
                                                         {habit.strDescription}
                                                     </Typography>
                                                 </View>
