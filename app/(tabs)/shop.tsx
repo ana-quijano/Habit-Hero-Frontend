@@ -3,7 +3,7 @@ import { Typography } from "@/components/Typography";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
     Alert,
     FlatList,
@@ -59,8 +59,8 @@ export default function ShopPage() {
     const [items] = useState<ShopItem[]>([
         { id: 1, name: "Water", slug: "water", price: 1 },
         { id: 2, name: "Carrot", slug: "carrot", price: 10 },
-        { id: 3, name: "Red Cabbage", slug: "red_cabbage", price: 15 },
-        { id: 4, name: "Strawberry", slug: "strawberry", price: 20 },
+        { id: 3, name: "Cabbage", slug: "red_cabbage", price: 15 },
+        { id: 4, name: "Berry", slug: "strawberry", price: 20 },
         { id: 5, name: "Pumpkin", slug: "pumpkin", price: 25 },
         { id: 6, name: "Corn", slug: "corn", price: 12 },
         { id: 7, name: "Eggplant", slug: "eggplant", price: 14 },
@@ -76,6 +76,23 @@ export default function ShopPage() {
     const [quantities, setQuantities] = useState<Record<string, number>>({});
     const [points, setPoints] = useState(120);
     const [showConfirm, setShowConfirm] = useState(false);
+    useEffect(() => {
+        const loadPoints = async () => {
+            try {
+                const res = await fetch(`${baseUrl}/api/shop/points/${numericUserId}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    setPoints(data.points);
+                } else {
+                    console.warn("Failed to load points");
+                }
+            } catch (err) {
+                console.error("Error loading points:", err);
+            }
+        };
+
+        loadPoints();
+    }, [numericUserId]);
 
     const totalCost = Object.entries(quantities).reduce((sum, [id, qty]) => {
         const item = items.find((i) => String(i.id) === id);
@@ -146,7 +163,7 @@ export default function ShopPage() {
             Alert.alert("Error", "Unable to connect to the server.");
         }
     };
-    
+
     const renderItem = ({ item }: { item: ShopItem }) => {
         const src = ITEM_ASSETS[item.slug] ?? FALLBACK_ASSET;
         const qty = quantities[item.id] || 0;
@@ -194,7 +211,7 @@ export default function ShopPage() {
 
     return (
         <ImageBackground
-            source={require("@/assets/images/background5.png")}
+            source={require("@/assets/images/background.png")}
             style={styles.background}
             resizeMode="cover"
         >
