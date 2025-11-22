@@ -1,8 +1,9 @@
 import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
+import { useUser } from "@/context/UserContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
     Alert,
@@ -54,8 +55,8 @@ type ShopItem = {
 };
 
 export default function ShopPage() {
-    const { userId } = useLocalSearchParams<{ userId: string }>();
-    const numericUserId = parseInt(userId || "0", 10);
+    const { userId } = useUser();
+    const numericUserId = userId ?? 0;
     const [items] = useState<ShopItem[]>([
         { id: 1, name: "Water", slug: "water", price: 1 },
         { id: 2, name: "Carrot", slug: "carrot", price: 10 },
@@ -79,7 +80,14 @@ export default function ShopPage() {
     useEffect(() => {
         const loadPoints = async () => {
             try {
-                const res = await fetch(`${baseUrl}/api/shop/points/${numericUserId}`);
+                const testurl = `${baseUrl}/api/shop/getpoints/${numericUserId}`
+                console.log(testurl)
+                const res = await fetch(
+                    testurl,
+                    {
+                        method: "GET",
+                    }
+                )
                 if (res.ok) {
                     const data = await res.json();
                     setPoints(data.points);
@@ -88,6 +96,7 @@ export default function ShopPage() {
                 }
             } catch (err) {
                 console.error("Error loading points:", err);
+                console.error(err);
             }
         };
 
@@ -154,7 +163,7 @@ export default function ShopPage() {
                 setPoints(data.points);
                 setQuantities({});
                 Alert.alert("Purchase complete!", "Your items have been added to inventory.");
-                router.replace(`/(tabs)/avatar?userId=${numericUserId}`);
+                router.replace("/(tabs)/avatar");
             } else {
                 Alert.alert("Error", "Purchase failed. Try again later.");
             }

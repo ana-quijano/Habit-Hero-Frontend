@@ -1,8 +1,9 @@
 import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
+import { useUser } from "@/context/UserContext";
 import { colors } from "@/theme/colors"; // uses your theme
 import { spacing } from "@/theme/spacing";
-import { Href, Link, useLocalSearchParams } from "expo-router";
+import { Href, Link } from "expo-router";
 import React from "react";
 import { ImageBackground, ScrollView, StyleSheet, View } from "react-native";
 
@@ -10,7 +11,7 @@ import { ImageBackground, ScrollView, StyleSheet, View } from "react-native";
 
 export default function HomeScreen() {
 
-  const { userId, username } = useLocalSearchParams<{ userId?: string; username?: string }>();
+  const { userId, username } = useUser();
 
   return (
     <ImageBackground
@@ -49,7 +50,7 @@ export default function HomeScreen() {
           </Link>
 
           {/* Avatar */}
-          <Link href={{ pathname: "/avatar", params: { userId: userId } }} asChild>
+          <Link href={{ pathname: "/avatar" }} asChild>
             <Button label="Avatar" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 
@@ -59,7 +60,7 @@ export default function HomeScreen() {
           </Link>
 
           {/* Shop */}
-          <Link href={"/shop" as Href} asChild>
+          <Link href={{ pathname: "/shop"}} asChild>
             <Button label="Shop" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
           {/* Shop */}
