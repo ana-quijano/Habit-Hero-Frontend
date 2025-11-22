@@ -1,3 +1,4 @@
+import { UserProvider } from "@/context/UserContext";
 import { PressStart2P_400Regular, useFonts } from "@expo-google-fonts/press-start-2p";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -11,7 +12,7 @@ export default function RootLayout() {
     PressStart2P_400Regular,
     Stardew: require("../assets/fonts/StardewValleyALLCAPS.ttf")
   });
-  
+
 
   useEffect(() => {
     if (fontsLoaded) {
@@ -25,8 +26,10 @@ export default function RootLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      {/* This Stack automatically renders a <Slot /> for nested routes */}
-    </Stack>
+    <UserProvider>
+      <Stack screenOptions={{ headerShown: false }}>
+        {/* This Stack automatically renders a <Slot /> for nested routes */}
+      </Stack>
+    </UserProvider>
   );
 }

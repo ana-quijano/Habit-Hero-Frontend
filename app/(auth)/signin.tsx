@@ -1,3 +1,4 @@
+import { useUser } from "@/context/UserContext";
 import { Href, Link, router } from "expo-router";
 import React, { useState } from "react";
 import { ImageBackground, Keyboard, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
@@ -9,6 +10,7 @@ import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
 
 export default function SignInScreen() {
+  const { setUserId, setUsername } = useUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -39,13 +41,9 @@ export default function SignInScreen() {
       const data = await response.json();
       console.log("✅ Sign-in success:", data);
 
-      router.replace({
-        pathname: "/(tabs)/home",
-        params: { 
-          userId: String(data.intUserId),
-          username: data.strUsername
-         },
-      });
+      setUserId(data.intUserId);
+      setUsername(data.strUsername);
+      router.replace("/(tabs)/home");
     } catch (error: any) {
       alert(error.message || "Something went wrong while signing in.");
     }
@@ -96,7 +94,7 @@ export default function SignInScreen() {
             </Link>
           </View>
         </View>
-        <Button 
+        <Button
           label="Home"
           onPress={() => router.replace("/(tabs)/home")}
         />

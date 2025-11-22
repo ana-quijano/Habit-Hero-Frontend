@@ -1,9 +1,10 @@
 import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
+import { useUser } from "@/context/UserContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import * as Haptics from "expo-haptics";
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -20,7 +21,6 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 // ───────────────────────────────────────────────────────────────────────────────
 // 1) Local asset manifest: map backend item "slug" -> local image require()
 // ───────────────────────────────────────────────────────────────────────────────
@@ -99,8 +99,8 @@ const StatBar = ({ label, value, color }: { label: string; value: number; color:
 };
 
 export default function AvatarPage() {
-  const { userId } = useLocalSearchParams<{ userId: string }>();
-  const numericUserId = parseInt(userId || "0", 10);
+  const { userId } = useUser();
+  const numericUserId = userId ?? 0;
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -354,7 +354,7 @@ export default function AvatarPage() {
               <TouchableOpacity
                 key={key}
                 style={styles.emptySlot}
-                onPress={() => router.replace("/(tabs)/shop")}
+                onPress={() => router.push(`/(tabs)/shop?userId=${numericUserId}`)}
                 accessibilityRole="button"
                 accessibilityLabel={`Empty slot ${idx + 1}. Tap to open shop.`}
               >
