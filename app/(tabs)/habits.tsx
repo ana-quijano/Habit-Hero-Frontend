@@ -38,7 +38,6 @@ interface AIHabitSuggestion
     strDescription: string;
 }
 
-
 export default function HabitsPage() {
     const [habits, setHabits] = useState<Habit[]>([]);
     const [selectedHabit, setSelectedHabit] = useState<Habit | null>(null);
@@ -301,6 +300,7 @@ export default function HabitsPage() {
             }),
         ]).start(() => {
             setTimeout(() => {
+
                 Animated.parallel([
                     Animated.timing(fadeAnimation, {
                         toValue: 0,
@@ -316,6 +316,8 @@ export default function HabitsPage() {
                 ]).start(() => {
                     setShowCongrats(false);
                 });
+                Animated.timing(fadeAnimation, { toValue: 0, duration: 300, useNativeDriver: true })
+                    .start(() => setShowCongrats(false)); 
             }, 1500);
         });
     };

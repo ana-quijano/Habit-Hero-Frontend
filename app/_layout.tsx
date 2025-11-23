@@ -3,7 +3,6 @@ import { PressStart2P_400Regular, useFonts } from "@expo-google-fonts/press-star
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
-import { UserProvider } from "../context/UserContext";
 
 // Prevent the splash screen from auto-hiding before fonts load
 SplashScreen.preventAutoHideAsync();
