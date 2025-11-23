@@ -28,13 +28,13 @@ type Quest = {
 
 export default function QuestsPage() {
     // Passing userId through UserContext
-    const { user, setUser } = useUser();
-    const numericUserId = user?.userId ?? 0;
-
+    const { userId, username } = useUser();
+    const numericUserId = userId ?? 0;
     const [loading, setLoading] = useState(true);
     const [quests, setQuests] = useState<Quest[]>([]);
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newTitle, setNewTitle] = useState("");
+    const [newPoints, setNewPoints] = useState("");
     const [newDescription, setNewDescription] = useState("");
     const [selectedQuest, setSelectedQuest] = useState<Quest | null>(null);
 
@@ -72,17 +72,44 @@ export default function QuestsPage() {
 
     // Create new quest
     const handleCreateQuest = async () => {
-        // if (!newTitle.trim()) return;
-        // const quest: Quest = {
-        //     id: Date.now(),
-        //     title: newTitle, 
+            if (!newTitle || !newPoints) {
+            alert("Please enter both a quest title and points pot.");
+            return;
+        }
 
-        //     completed: false,
-        // };
-        // setQuests((prev) => [...prev, newQuest]);
-        // setShowCreateModal(false);
-        // setNewTitle("");
-        // setNewDescription("");
+        const pointsValue = Number(newPoints);
+        if (isNaN(pointsValue) || pointsValue < 0) {
+            alert("Points Pot must be a number greater than or equal to 0.");
+            return;
+        }
+
+        try {
+            const response = await fetch(`${baseUrl}/api/quests/createquest`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    strQuestName: newTitle,
+                    decPointsPot: pointsValue,
+                    intUserId: userId,
+                }),
+            });
+
+            if (!response.ok) {
+                const msg = await response.text();
+                throw new Error(msg || "Failed to create quest.");
+            }
+
+            // Reset UI
+            setNewTitle("");
+            setNewPoints("");
+            setShowCreateModal(false);
+
+            // Refresh user's quests list if needed
+            await fetchQuests(); // call your existing function if you have one
+
+        } catch (err: any) {
+            alert(err.message);
+        }
     };
 
     const renderQuest = ({ item }: { item: Quest }) => (
@@ -144,20 +171,26 @@ export default function QuestsPage() {
                                 <Typography size={22} bold>
                                     Create a New Quest
                                 </Typography>
+
+                                {/* Quest Title */}
                                 <TextInput
-                                    placeholder="Quest title..."
+                                    placeholder="Quest title"
                                     value={newTitle}
                                     onChangeText={setNewTitle}
                                     style={styles.input}
                                 />
+
+                                {/* Points Pot */}
                                 <TextInput
-                                    placeholder="Description..."
-                                    value={newDescription}
-                                    onChangeText={setNewDescription}
-                                    style={[styles.input, { height: 80 }]}
-                                    multiline
+                                    placeholder="Points Pot (e.g., 100)"
+                                    value={newPoints}
+                                    onChangeText={setNewPoints}
+                                    keyboardType="numeric"
+                                    style={[styles.input, { marginTop: spacing.sm }]}
                                 />
+
                                 <Button label="Create" onPress={handleCreateQuest} />
+
                                 <TouchableOpacity
                                     style={{ marginTop: spacing.sm }}
                                     onPress={() => setShowCreateModal(false)}
