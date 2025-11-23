@@ -21,6 +21,7 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
 // ───────────────────────────────────────────────────────────────────────────────
 // 1) Local asset manifest: map backend item "slug" -> local image require()
 // ───────────────────────────────────────────────────────────────────────────────
@@ -58,19 +59,35 @@ const MAX_SLOTS = 5;
 // Ten avatar choices (placeholders use Dragon.png to avoid Metro errors).
 // Replace image requires as you add new assets.
 const AVATAR_CHOICES: { key: string; label: string; src: number }[] = [
-  { key: "dragon", label: "Dragon", src: require("@/assets/images/Dragon.png") },
-  { key: "dinosaur", label: "Dinosaur", src: require("@/assets/images/Dragon.png") },
-  { key: "turtle", label: "Turtle", src: require("@/assets/images/Dragon.png") },
-  { key: "fox", label: "Fox", src: require("@/assets/images/Dragon.png") },
-  { key: "lion", label: "Lion", src: require("@/assets/images/Dragon.png") },
-  { key: "panda", label: "Panda", src: require("@/assets/images/Dragon.png") },
-  { key: "chinchilla", label: "Chinchilla", src: require("@/assets/images/Dragon.png") },
-  { key: "penguin", label: "Penguin", src: require("@/assets/images/Dragon.png") },
-  { key: "axolotl", label: "Axolotl", src: require("@/assets/images/Dragon.png") },
-  { key: "octopus", label: "Octopus", src: require("@/assets/images/Dragon.png") },
-  { key: "tiger", label: "Tiger", src: require("@/assets/images/Dragon.png") },
-  { key: "blob", label: "Blob", src: require("@/assets/images/Dragon.png") },
+  { key: "dragon", label: "Dragon", src: require("@/assets/avatars/Dragon.png") },
+  { key: "dinosaur", label: "Dinosaur", src: require("@/assets/avatars/Dinosaur.png") },
+  { key: "turtle", label: "Turtle", src: require("@/assets/avatars/Turtle.png") },
+  { key: "fox", label: "Fox", src: require("@/assets/avatars/Fox.png") },
+  { key: "lion", label: "Lion", src: require("@/assets/avatars/Lion.png") },
+  { key: "panda", label: "Panda", src: require("@/assets/avatars/Panda.png") },
+  { key: "chinchilla", label: "Chinchilla", src: require("@/assets/avatars/Chinchilla.png") },
+  { key: "penguin", label: "Penguin", src: require("@/assets/avatars/Penguin.png") },
+  { key: "axolotl", label: "Axolotl", src: require("@/assets/avatars/Axolotl.png") },
+  { key: "octopus", label: "Octopus", src: require("@/assets/avatars/Octopus.png") },
+  { key: "tiger", label: "Tiger", src: require("@/assets/avatars/Tiger.png") },
+  { key: "blob", label: "Blob", src: require("@/assets/avatars/Blob.png") },
 ];
+// Map backend avatar image names → local assets
+const AVATAR_IMAGES: Record<string, any> = {
+  "dragon.png": require("@/assets/avatars/Dragon.png"),
+  "dinosaur.png": require("@/assets/avatars/Dinosaur.png"),
+  "turtle.png": require("@/assets/avatars/Turtle.png"),
+  "fox.png": require("@/assets/avatars/Fox.png"),
+  "lion.png": require("@/assets/avatars/Lion.png"),
+  "panda.png": require("@/assets/avatars/Panda.png"),
+  "chinchilla.png": require("@/assets/avatars/Chinchilla.png"),
+  "penguin.png": require("@/assets/avatars/Penguin.png"),
+  "axolotl.png": require("@/assets/avatars/Axolotl.png"),
+  "octopus.png": require("@/assets/avatars/Octopus.png"),
+  "tiger.png": require("@/assets/avatars/Tiger.png"),
+  "blob.png": require("@/assets/avatars/Blob.png"),
+};
+
 const StatBar = ({ label, value, color }: { label: string; value: number; color: string }) => {
   const pct = Math.max(0, Math.min(100, value || 0));
 
@@ -104,16 +121,23 @@ export default function AvatarPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [health, setHealth] = useState(50);
   const [happiness, setHappiness] = useState(80);
+  const [imageName, setImageName] = useState("Dragon.png");
 
 
   // Avatar state
   const [avatarKey, setAvatarKey] = useState(AVATAR_CHOICES[0].key);
   const [avatarName, setAvatarName] = useState("Dean the Dragon");
+  const [avatarImageName, setAvatarImageName] = useState("");
 
   const currentAvatar = useMemo(
     () => AVATAR_CHOICES.find((a) => a.key === avatarKey) ?? AVATAR_CHOICES[0],
     [avatarKey]
   );
+  // Use backend image name → local image asset
+  const avatarImageSource =
+    AVATAR_IMAGES[imageName?.toLowerCase()] ??
+    AVATAR_IMAGES["dragon.png"]; // fallback
+
 
   // Avatar bounce & hover highlight
   const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -146,7 +170,15 @@ export default function AvatarPage() {
       // Load avatar stats if backend sends them
       if (data.health !== undefined) setHealth(data.health);
       if (data.happiness !== undefined) setHappiness(data.happiness);
+      if (data.imageName !== undefined) setImageName(data.imageName);
+      if (data.avatarName !== undefined) {
+        setAvatarName(data.avatarName);
 
+        // If the avatar has NO stored name → open naming modal automatically
+        if (!data.avatarName || data.avatarName.trim() === "") {
+          setNameModalVisible(true);
+        }
+      }
 
       // Expecting: { items: [{ id, name, slug, quantity }, ...] }
       setInventory(
@@ -387,6 +419,8 @@ export default function AvatarPage() {
   const [avatarModalVisible, setAvatarModalVisible] = useState(false);
   const [pendingAvatarKey, setPendingAvatarKey] = useState<string>(AVATAR_CHOICES[0].key);
   const [pendingAvatarName, setPendingAvatarName] = useState<string>("");
+  const [nameModalVisible, setNameModalVisible] = useState(false);
+  const [tempName, setTempName] = useState("");
 
   const openAvatarModal = () => {
     setPendingAvatarKey(avatarKey);
@@ -395,15 +429,55 @@ export default function AvatarPage() {
   };
 
   const confirmAvatar = () => {
+    const finalName = pendingAvatarName?.trim() || avatarName;
+
     setAvatarKey(pendingAvatarKey);
-    setAvatarName(pendingAvatarName?.trim() || avatarName);
+    setAvatarName(finalName);
     setAvatarModalVisible(false);
-    // TODO: optional backend call to persist avatar choice & name
+
+    // OPTIONAL: Save avatar selection + name to backend
+    fetch(`${baseUrl}/api/avatar/setavatar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: numericUserId,
+        avatarKey: pendingAvatarKey,
+        avatarName: finalName,
+      }),
+    }).catch(() => { });
+
+  };
+  const saveAvatarName = async () => {
+    if (!tempName.trim()) {
+      Alert.alert("Name required", "Please enter a valid name.");
+      return;
+    }
+
+    try {
+      // Add this (new API call)
+      const setNameUrl = `${baseUrl}/api/avatar/setname`;
+      const res = await fetch(setNameUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: numericUserId,
+          name: tempName.trim(),
+        }),
+      });
+
+      if (!res.ok) throw new Error("Failed to update avatar name");
+
+      setAvatarName(tempName.trim());
+      setNameModalVisible(false);
+    } catch (err) {
+      console.error(err);
+      Alert.alert("Error", "Unable to save name.");
+    }
   };
 
   return (
     <ImageBackground
-      source={require("@/assets/images/background6.png")}
+      source={require("@/assets/images/background.png")}
       style={styles.background}
       resizeMode="cover"
     >
@@ -428,7 +502,12 @@ export default function AvatarPage() {
               },
             ]}
           >
-            <Image source={currentAvatar.src} style={styles.avatar} resizeMode="contain" />
+            <Image
+              source={avatarImageSource}
+              style={styles.avatar}
+              resizeMode="contain"
+            />
+
           </Animated.View>
           {/* Avatar name + health inside an opaque box */}
           <View style={styles.statusBox}>
@@ -467,6 +546,50 @@ export default function AvatarPage() {
             />
           </Animated.View>
         )}
+        {/* ────────────────────────────────────────────── */}
+        {/* Avatar Name Modal                             */}
+        {/* ────────────────────────────────────────────── */}
+        <Modal visible={nameModalVisible} transparent animationType="fade">
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: "rgba(0,0,0,0.6)",
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <View
+              style={{
+                backgroundColor: "#fff",
+                padding: 20,
+                borderRadius: 12,
+                width: "80%",
+                maxWidth: 360,
+              }}
+            >
+              <Typography size={22} bold style={{ marginBottom: 12 }}>
+                Name your avatar
+              </Typography>
+
+              <TextInput
+                value={tempName}
+                onChangeText={setTempName}
+                placeholder="Enter avatar name"
+                style={{
+                  borderWidth: 2,
+                  borderColor: "#000",
+                  borderRadius: 8,
+                  padding: 10,
+                  marginBottom: 20,
+                }}
+                placeholderTextColor="#777"
+              />
+
+              <Button label="Save" onPress={saveAvatarName} style={{ marginBottom: 12 }} />
+              <Button label="Cancel" onPress={() => setNameModalVisible(false)} />
+            </View>
+          </View>
+        </Modal>
 
         {/* Avatar Creation Modal */}
         { /* keep your modal here unchanged */}
