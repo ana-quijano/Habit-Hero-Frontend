@@ -5,6 +5,7 @@ import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import React, { useEffect, useState } from "react";
 import {
+    ActivityIndicator,
     Alert,
     FlatList,
     ImageBackground,
@@ -14,7 +15,6 @@ import {
     TouchableOpacity,
     View
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 
 //const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
@@ -25,6 +25,23 @@ type Quest = {
     strQuestName: string;
     decPointsPot: number;
 };
+
+interface QuestUser {
+  intUserId: number;
+  strUsername: string;
+}
+
+interface QuestHabit {
+  strHabitName: string;
+  strDescription: string;
+}
+
+interface QuestDetails {
+  strQuestName: string;
+  intPointsPot: number;
+  users: QuestUser[];
+  habits: QuestHabit[];
+}
 
 export default function QuestsPage() {
     // Passing userId through UserContext
@@ -37,15 +54,22 @@ export default function QuestsPage() {
     const [newPoints, setNewPoints] = useState("");
     const [newDescription, setNewDescription] = useState("");
     const [selectedQuest, setSelectedQuest] = useState<Quest | null>(null);
+    const [showQuestDetailsModal, setShowQuestDetailsModal] = useState(false);
+    const [questDetails, setQuestDetails] = useState<QuestDetails | null>(null);
+    const [detailsLoading, setDetailsLoading] = useState(false);
+    const [showAddQuestHabitModal, setShowAddQuestHabitModal] = useState(false);
+    const [newHabitName, setNewHabitName] = useState("");
+    const [newHabitDescription, setNewHabitDescription] = useState("");
+    const [activeQuestId, setActiveQuestId] = useState<number | null>(null);
 
-    // Fetch Quests
+    // ------------------------ FETCH QUESTS ------------------------
     const fetchQuests = async () =>
     {
         try
         {
             setLoading(true);
             console.log("numericUserId:", numericUserId);
-            const response = await fetch(`${baseUrl}/api/quests/${numericUserId}`, { method: "GET" });
+            const response = await fetch(`${baseUrl}/api/getuserquests/${numericUserId}`, { method: "GET" });
             if (!response.ok)
             {
                 throw new Error("Failed to fetch quests!!!");
@@ -70,7 +94,7 @@ export default function QuestsPage() {
             fetchQuests();
         }, []);
 
-    // Create new quest
+    // ------------------------ CREATE NEW QUEST ------------------------
     const handleCreateQuest = async () => {
             if (!newTitle || !newPoints) {
             alert("Please enter both a quest title and points pot.");
@@ -112,20 +136,85 @@ export default function QuestsPage() {
         }
     };
 
+    // ------------------------ OPEN QUEST DETAILS ------------------------
+    const handleOpenQuestDetails = async (questId: number) => {
+        try {
+            setDetailsLoading(true);
+            setShowQuestDetailsModal(true);
+            setActiveQuestId(questId);
+
+            const response = await fetch(`${baseUrl}/api/getquestdetails/${questId}`);
+
+            if (!response.ok) {
+            const msg = await response.text();
+            throw new Error(msg || "Failed to load quest details.");
+            }
+
+            const data: QuestDetails = await response.json();
+            setQuestDetails(data);
+        } catch (err: any) {
+            alert(err.message ?? "Error loading quest details.");
+            setQuestDetails(null);
+            setShowQuestDetailsModal(false);
+        } finally {
+            setDetailsLoading(false);
+        }
+        };
+
+    // ------------------------ ADD QUEST HABIT ------------------------
+    const handleAddQuestHabit = async () => {
+        if (!activeQuestId) {
+            alert("No quest selected.");
+            return;
+        }
+
+        if (!newHabitName.trim()) {
+            alert("Please enter a habit name.");
+            return;
+        }
+
+        try {
+            const response = await fetch(`${baseUrl}/api/questhabits/add`, { //update later AQ
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    // intQuestId: activeQuestId,
+                    strHabitName: newHabitName.trim(),
+                    strDescription: newHabitDescription.trim(),
+                }),
+            });
+
+            if (!response.ok) {
+            const msg = await response.text();
+            throw new Error(msg || "Failed to add quest habit.");
+            }
+
+            // Reset fields and close modal
+            setNewHabitName("");
+            setNewHabitDescription("");
+            setShowAddQuestHabitModal(false);
+
+            // Optionally: refresh quest details to show new habit
+            // await handleOpenQuestDetails(activeQuestId);
+        } catch (err: any) {
+            alert(err.message ?? "Error adding quest habit.");
+        }
+    };
+
     const renderQuest = ({ item }: { item: Quest }) => (
         <View style={styles.habitItem}>
-        <View style={styles.habitRow}>
-            <TouchableOpacity onPress={() => setSelectedQuest(item)}>
+            <View style={styles.habitRow}>
+                <TouchableOpacity onPress={() => handleOpenQuestDetails(item.intQuestId)}>
 
-                <Typography variant="subheader" >
-                    {item.strQuestName}
-                </Typography>
+                    <Typography variant="subheader" >
+                        {item.strQuestName}
+                    </Typography>
 
-                <Typography variant="smallertext" color="#666">
-                    {item.decPointsPot}
-                </Typography>
-            </TouchableOpacity>
-        </View>
+                    <Typography variant="smallertext" color="#666">
+                        {item.decPointsPot}
+                    </Typography>
+                </TouchableOpacity>
+            </View>
         </View>
     );
 
@@ -135,73 +224,212 @@ export default function QuestsPage() {
             style={styles.background}
             resizeMode="cover"
         >
-            <SafeAreaView style={styles.safeArea}>
-                <View style={styles.container}>
-                    <Typography variant="header" bold style={[styles.header, { paddingTop: 20 }]}>
+            <View style={styles.container}>
+                <View style={[styles.headerRow, { marginTop: 20, justifyContent: "center", alignItems: "center",  }]}>
+                    <Typography variant="header" bold style={{ fontSize: 24 }}>
                         QUESTS
                     </Typography>
+                </View>
+            
+                {/* ----------------- QUEST LIST ----------------- */}     
+                <FlatList
+                    data={quests}
+                    keyExtractor={(it) => String(it.intQuestId)}
+                    renderItem={renderQuest}
+                    contentContainerStyle={styles.list}
+                    ListEmptyComponent={
+                        <Typography style={{ textAlign: "center", marginTop: spacing.lg }}>
+                            No quests yet! Start one to grow together. 🌾
+                        </Typography>
+                    }
+                />
 
-                    <Button
-                        label="Create New Quest"
-                        onPress={() => setShowCreateModal(true)}
-                        style={styles.createButton}
-                    />
+                <Button
+                    label="Create New Quest"
+                    onPress={() => setShowCreateModal(true)}
+                    style = {{ width: "100%", borderWidth: 2, borderColor: colors.darksecondary }}
+                />
 
-                    <FlatList
-                        data={quests}
-                        keyExtractor={(it) => String(it.intQuestId)}
-                        renderItem={renderQuest}
-                        contentContainerStyle={styles.listContainer}
-                        ListEmptyComponent={
-                            <Typography style={{ textAlign: "center", marginTop: spacing.lg }}>
-                                No quests yet! Start one to grow together 🌾
+                {/* ----------------- CREATE QUEST MODAL  ----------------- */}     
+                <Modal
+                    transparent
+                    animationType="fade"
+                    visible={showCreateModal}
+                    onRequestClose={() => setShowCreateModal(false)}
+                >
+                    <View style={styles.modalContainer}>
+                        <View style={styles.modalContent}>
+                            <Typography size={22} bold>
+                                Create a New Quest
                             </Typography>
-                        }
-                    />
 
-                    {/* Create Quest Modal */}
-                    <Modal
-                        transparent
-                        animationType="fade"
-                        visible={showCreateModal}
-                        onRequestClose={() => setShowCreateModal(false)}
+                            {/* Quest Title */}
+                            <TextInput
+                                placeholder="Quest Title"
+                                value={newTitle}
+                                onChangeText={setNewTitle}
+                                style={styles.input}
+                            />
+
+                            {/* Points Pot */}
+                            <TextInput
+                                placeholder="Points Stake (e.g., 100)"
+                                value={newPoints}
+                                onChangeText={setNewPoints}
+                                keyboardType="numeric"
+                                style={[styles.input, { marginTop: spacing.sm }]}
+                            />
+
+                            <Button label="Create" onPress={handleCreateQuest} />
+
+                            <TouchableOpacity
+                                style={{ marginTop: spacing.sm }}
+                                onPress={() => setShowCreateModal(false)}
+                            >
+                                <Typography>Cancel</Typography>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </Modal>
+                
+                {/* ----------------- QUEST DETAILS MODAL  ----------------- */}   
+                <Modal
+                    transparent
+                    animationType="fade"
+                    visible={showQuestDetailsModal && !showAddQuestHabitModal}
+                    onRequestClose={() => setShowQuestDetailsModal(false)}
                     >
-                        <View style={styles.modalOverlay}>
-                            <View style={styles.modalBox}>
-                                <Typography size={22} bold>
-                                    Create a New Quest
+                    <View style={styles.modalContainer}>
+                        <View style={styles.modalContent}>
+                        {detailsLoading || !questDetails ? (
+                            <ActivityIndicator />
+                        ) : (
+                            <>
+                            {/* Quest name */}
+                            <Typography size={20} bold>
+                                {questDetails.strQuestName}
+                            </Typography>
+
+                            {/* Points pot */}
+                            <Typography style={{ marginTop: 8 }}>
+                                Points Pot: {questDetails.intPointsPot}
+                            </Typography>
+
+                            {/* Users */}
+                            <Typography bold style={{ marginTop: 16 }}>
+                                Players in Quest
+                            </Typography>
+
+                            {questDetails.users.length === 0 ? (
+                                <Typography size={14}>No players yet.</Typography>
+                            ) : (
+                                questDetails.users.map(user => (
+                                <Typography key={user.intUserId} size={14}>
+                                    • {user.strUsername}
                                 </Typography>
+                                ))
+                            )}
 
-                                {/* Quest Title */}
-                                <TextInput
-                                    placeholder="Quest title"
-                                    value={newTitle}
-                                    onChangeText={setNewTitle}
-                                    style={styles.input}
-                                />
+                            {/* Habits */}
+                            <Typography bold style={{ marginTop: 16 }}>
+                                Habits in This Quest
+                            </Typography>
 
-                                {/* Points Pot */}
-                                <TextInput
-                                    placeholder="Points Pot (e.g., 100)"
-                                    value={newPoints}
-                                    onChangeText={setNewPoints}
-                                    keyboardType="numeric"
-                                    style={[styles.input, { marginTop: spacing.sm }]}
-                                />
+                            {questDetails.habits.length === 0 ? (
+                                <Typography size={14}>No habits added yet.</Typography>
+                            ) : (
+                                questDetails.habits.map((habit, index) => (
+                                <View key={index} style={{ marginTop: 6 }}>
+                                    <Typography size={14}>• {habit.strHabitName}</Typography>
+                                    {habit.strDescription ? (
+                                    <Typography size={12}>{habit.strDescription}</Typography>
+                                    ) : null}
+                                </View>
+                                ))
+                            )}
 
-                                <Button label="Create" onPress={handleCreateQuest} />
+                            {/* button */}
+                            <View style={styles.modalButtons}>
+                                <View style={styles.modalButtonWrapper}>
+                                    <Button
+                                        label="Add Quest Habits"
+                                        onPress={() => {
+                                            setShowQuestDetailsModal(false);
+                                            setShowAddQuestHabitModal(true);
+                                        }}
+                                        style={{ marginTop: 10 }}
+                                    />
+                                    <Button
+                                        label="Add Quest Members"
+                                        onPress={() => setShowQuestDetailsModal(false)}
+                                        style ={{ marginTop: 10}}
+                                    />
+                                    <Button
+                                        label="Close"
+                                        onPress={() => setShowQuestDetailsModal(false)}
+                                        style ={{ marginTop: 10}}
+                                    />
+                                </View>
+                            </View>
+                            </>
+                        )}
+                        </View>
+                    </View>
+                </Modal>
 
-                                <TouchableOpacity
-                                    style={{ marginTop: spacing.sm }}
-                                    onPress={() => setShowCreateModal(false)}
-                                >
-                                    <Typography>Cancel</Typography>
-                                </TouchableOpacity>
+                {/* ----------------- ADD QUEST HABIT MODAL  ----------------- */}
+                <Modal
+                    transparent
+                    animationType="fade"
+                    visible={showAddQuestHabitModal}
+                    onRequestClose={() => setShowAddQuestHabitModal(false)}
+                    >
+                    <View style={styles.modalContainer}>
+                        <View style={styles.modalContent}>
+                            {/* Header */}
+                            <Typography size={20} bold>
+                                Add Quest Habit
+                            </Typography>
+
+                            {/* Habit name */}
+                            <TextInput
+                                placeholder="Habit name"
+                                value={newHabitName}
+                                onChangeText={setNewHabitName}
+                                style={styles.input}
+                            />
+
+                            {/* Habit description */}
+                            <TextInput
+                                placeholder="Description (optional)"
+                                value={newHabitDescription}
+                                onChangeText={setNewHabitDescription}
+                                style={styles.input}
+                                multiline
+                            />
+
+                            {/* Buttons */}
+                            <View style={styles.modalButtons}>
+                                <View style={styles.modalButtonWrapper}>
+                                    <Button
+                                        label="Save Habit"
+                                        onPress={handleAddQuestHabit}
+                                        style={{ marginVertical: 5 }}
+                                    />
+                                    <Button
+                                        label="Cancel"
+                                        onPress={() => {
+                                        setShowAddQuestHabitModal(false);
+                                        setShowQuestDetailsModal(true);
+                                        }}
+                                        style={{ marginVertical: 5 }}
+                                    />
+                                </View>
                             </View>
                         </View>
-                    </Modal>
-                </View>
-            </SafeAreaView>
+                    </View>
+                </Modal>
+            </View>
         </ImageBackground>
     );
 }
@@ -210,66 +438,21 @@ const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
     },
+    container: { flex: 1, paddingHorizontal: 40, paddingVertical: 70 },
+    list: { paddingBottom: 30 },
     background: { flex: 1 },
-    container: {
-        flex: 1,
+    headerRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
         alignItems: "center",
-        paddingTop: spacing.lg,
+        marginBottom: 10,
     },
-    header: {
-        fontSize: 28,
-    },
-    subtext: {
-        marginBottom: spacing.md,
-    },
-    createButton: {
-        width: "70%",
-        backgroundColor: colors.primary,
-        marginBottom: spacing.md,
-    },
-    listContainer: {
-        width: "90%",
-        paddingBottom: spacing.lg,
-    },
-    questBox: {
-        backgroundColor: colors.primary,
-        borderWidth: 2,
-        borderColor: "#000",
+    pointsBox: {
+        backgroundColor: colors.secondary,
         borderRadius: 10,
-        padding: spacing.md,
-        marginBottom: spacing.sm,
-    },
-    modalOverlay: {
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: "rgba(0,0,0,0.5)",
-    },
-    modalBox: {
-        backgroundColor: colors.primary,
-        borderWidth: 3,
-        borderColor: "#000",
-        borderRadius: 15,
-        padding: spacing.lg,
-        width: "85%",
-        alignItems: "center",
-    },
-    input: {
-        width: "100%",
-        borderWidth: 2,
-        borderColor: "#000",
-        borderRadius: 8,
-        backgroundColor: "#fff",
-        padding: spacing.sm,
-        marginTop: spacing.sm,
-    },
-    photoPreview: {
-        width: 200,
-        height: 200,
-        borderRadius: 12,
-        marginTop: spacing.md,
-        borderWidth: 2,
-        borderColor: "#000",
+        paddingVertical: 5,
+        paddingHorizontal: 12,
+        alignItems: "flex-end"
     },
     habitItem: {
         backgroundColor: colors.background,
@@ -285,4 +468,62 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
     },
+    emptyContainer: {
+        alignItems: "center",
+        marginTop: 60,
+    },
+    modalContainer: {
+        flex: 1,
+        backgroundColor: "rgba(0,0,0,0.4)",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    modalContent: {
+        backgroundColor: "#fff",
+        padding: 20,
+        borderRadius: 16,
+        width: "85%",
+    },
+    input: {
+        borderColor: "#ccc",
+        borderWidth: 1,
+        borderRadius: 10,
+        padding: 10,
+        marginVertical: 8,
+    },
+    modalButtons: {
+        flexDirection: "column",
+        alignItems: "stretch",
+        marginTop: 12,
+    },
+    modalButtonWrapper: {
+        width: "100%",
+        marginVertical: 5,
+    },
+    congratsOverlay: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        backgroundColor: "rgba(0,0,0,0.4)",
+    },
+    starContainer: {
+        width: 400,
+        height: 400,
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    starImage: {
+        resizeMode: "contain",
+    },
+    // congratsCard: {
+    // backgroundColor: "#FFEB3B",      // bright yellow
+    // paddingVertical: 18,
+    // paddingHorizontal: 26,
+    // borderRadius: 14,
+    // shadowColor: "#000",
+    // shadowOpacity: 0.2,
+    // shadowRadius: 8,
+    // elevation: 5,
+    // minWidth: 220,
+    // },
 });
