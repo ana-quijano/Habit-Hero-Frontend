@@ -174,11 +174,11 @@ export default function QuestsPage() {
         }
 
         try {
-            const response = await fetch(`${baseUrl}/api/questhabits/add`, { //update later AQ
+            const response = await fetch(`${baseUrl}/api/quests/addquesthabits`, { 
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    // intQuestId: activeQuestId,
+                    intQuestId: activeQuestId,
                     strHabitName: newHabitName.trim(),
                     strDescription: newHabitDescription.trim(),
                 }),
@@ -195,7 +195,7 @@ export default function QuestsPage() {
             setShowAddQuestHabitModal(false);
 
             // Optionally: refresh quest details to show new habit
-            // await handleOpenQuestDetails(activeQuestId);
+            await handleOpenQuestDetails(activeQuestId);
         } catch (err: any) {
             alert(err.message ?? "Error adding quest habit.");
         }
