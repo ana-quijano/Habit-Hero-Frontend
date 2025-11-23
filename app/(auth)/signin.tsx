@@ -14,8 +14,10 @@ export default function SignInScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-  // const baseUrl = "http://192.168.4.69:7098";
+  //const { setUser } = useUser();
+
+  //const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+   const baseUrl = "http://192.168.4.69:7098";
 
   const handleSignIn = async () => {
     if (!email || !password) {

@@ -38,15 +38,13 @@ const ITEM_ASSETS: Record<string, number> = {
   tomato: require("@/assets/crops/Tomato.png"),
   rhubarb: require("@/assets/crops/Rhubarb.png"),
   eggplant: require("@/assets/crops/Eggplant.png"),
-
 };
 
 const FALLBACK_ASSET = require("@/assets/crops/Tomato.png");
 
 // Change this if you use env-config; kept explicit for clarity
-const baseUrl =
-  "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-
+// const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+const baseUrl = "http://192.168.4.69:7098";
 type InventoryItem = {
   id: number | string;
   name: string;

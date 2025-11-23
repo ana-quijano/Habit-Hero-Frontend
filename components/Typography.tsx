@@ -9,10 +9,13 @@ type TextVariant =
   | "header"
   | "subheader"
   | "body"
+  | "bodysmall"
   | "caption"
   | "button"
   | "bodylarge"
-  | "title";
+  | "title"
+  | "smalltext"
+  | "smallertext";
 
 interface TypographyProps extends TextProps {
   variant?: TextVariant;
@@ -58,18 +61,30 @@ const styles = StyleSheet.create({
   header: {
     fontSize: typography.sizes.xlarge,
     fontFamily: typography.fontFamilies.stardewtitle,
+    lineHeight: typography.sizes.xlarge * 1.3,
   },
   subheader: {
-    fontSize: typography.sizes.xlarge,
+    fontSize: typography.sizes.large,
     fontFamily: typography.fontFamilies.stardewbasic,
+    lineHeight: typography.sizes.xlarge * 1.15,
   },
   body: {
     fontSize: typography.sizes.medium,
     fontFamily: typography.fontFamilies.stardewbasic,
+    // fontSize: 20,
+    // fontFamily: "Helvetica",
+    color: "#000000",
   },
   bodylarge: {
     fontSize: typography.sizes.large,
     fontFamily: typography.fontFamilies.stardewbasic,
+  },
+  bodysmall: {
+    fontSize: typography.sizes.medium,
+    fontFamily: typography.fontFamilies.stardewbasic,
+    // fontSize: 15,
+    // fontFamily: "Helvetica",
+    color: "#000000",
   },
   caption: {
     fontSize: typography.sizes.small,
@@ -89,5 +104,15 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xxl,
     fontFamily: typography.fontFamilies.stardewtitle,
     fontWeight: typography.weights.bold,
+  },
+  smalltext: { 
+    fontSize: 18,
+    fontFamily: "Helvetica",
+    color: "#000000",
+  },
+  smallertext: {
+    fontSize: 15,
+    fontFamily: "Helvetica",
+    color: "#000000",
   }
 });
