@@ -10,10 +10,7 @@ import { ImageBackground, ScrollView, StyleSheet, View } from "react-native";
 
 export default function HomeScreen() {
 
-  // const { userId, username } = useLocalSearchParams<{ userId?: string; username?: string }>();
-  const { user } = useUser();
-  const userId = user?.userId ?? 0;
-  const username = user?.username
+  const { userId, username } = useUser();
 
   return (
     <ImageBackground
@@ -52,7 +49,7 @@ export default function HomeScreen() {
           </Link>
 
           {/* Avatar */}
-          <Link href={{ pathname: "/avatar", params: { userId: userId } }} asChild>
+          <Link href={{ pathname: "/avatar" }} asChild>
             <Button label="Avatar" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 
@@ -62,7 +59,7 @@ export default function HomeScreen() {
           </Link>
 
           {/* Shop */}
-          <Link href={"/shop" as Href} asChild>
+          <Link href={{ pathname: "/shop"}} asChild>
             <Button label="Shop" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
           {/* Shop */}

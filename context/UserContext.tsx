@@ -1,36 +1,29 @@
-import React, {
-    createContext,
-    ReactNode,
-    useContext,
-    useState,
-} from "react";
+import React, { createContext, useContext, useState } from "react";
 
-type User = {
-  userId: number;
-  username?: string;
+type UserContextType = {
+    userId: number | null;
+    setUserId: (id: number | null) => void;
+    username: string | null;
+    setUsername: (name: string | null) => void;
 };
 
-type UserContextValue = {
-  user: User | null;
-  setUser: (user: User | null) => void;
-};
+const UserContext = createContext<UserContextType>({
+    userId: null,
+    setUserId: () => { },
+    username: null,
+    setUsername: () => { },
+});
 
-const UserContext = createContext<UserContextValue | undefined>(undefined);
+export function UserProvider({ children }: { children: React.ReactNode }) {
+    const [userId, setUserId] = useState<number | null>(null);
+    const [username, setUsername] = useState<string | null>(null);
+    return (
+        <UserContext.Provider value={{ userId, setUserId, username, setUsername }}>
+            {children}
+        </UserContext.Provider>
+    );
+}
 
-export const UserProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-
-  return (
-    <UserContext.Provider value={{ user, setUser }}>
-      {children}
-    </UserContext.Provider>
-  );
-};
-
-export const useUser = (): UserContextValue => {
-  const ctx = useContext(UserContext);
-  if (!ctx) {
-    throw new Error("useUser must be used inside a UserProvider");
-  }
-  return ctx;
-};
+export function useUser() {
+    return useContext(UserContext);
+}

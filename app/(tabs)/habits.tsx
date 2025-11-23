@@ -38,8 +38,8 @@ interface AIHabitSuggestion
     strDescription: string;
 }
 
-export default function HabitsPage() 
-{
+
+export default function HabitsPage() {
     const [habits, setHabits] = useState<Habit[]>([]);
     const [selectedHabit, setSelectedHabit] = useState<Habit | null>(null);
     const [modalVisible, setModalVisible] = useState(false);
@@ -56,51 +56,46 @@ export default function HabitsPage()
     const [selectedHabits, setSelectedHabits] = useState<boolean[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
-    const { user, setUser } = useUser();
-    const numericUserId = user?.userId ?? 0;
-    const [completed, setCompleted] = useState<number[]>([]);   
-    const [points, setPoints] = useState<number>(0);            
+    const { userId } = useUser();
+    const numericUserId = userId ?? 0;
+    const [completed, setCompleted] = useState<number[]>([]);
+    const [points, setPoints] = useState<number>(0);
     const [showCongrats, setShowCongrats] = useState(false);
     const fadeAnimation = React.useRef(new Animated.Value(0)).current;
     const scaleAnimation = React.useRef(new Animated.Value(0.9)).current;
     const pointsScale = React.useRef(new Animated.Value(1)).current;
 
-    const fetchHabits = async () => 
-    {
-        try 
-        {
+    const fetchHabits = async () => {
+        try {
             setLoading(true);
-            
+
             const response = await fetch(`${baseUrl}/api/menu/${numericUserId}`, { method: "GET" });
-            
+
             if (!response.ok) throw new Error("Failed to fetch habits");
-            
+
             const data = await response.json();
             const list: Habit[] = Array.isArray(data.habits) ? data.habits : [];
-            
+
             setHabits(list);
 
             // Marks done habits as checked and disabled
             const doneIds = list
                 .filter(h => h.strStatus?.toLowerCase() === "done")
                 .map(h => h.intHabitId);
-                setCompleted(doneIds);
+            setCompleted(doneIds);
 
             // Populate points
-            if (typeof data.points === "number") 
-            {
+            if (typeof data.points === "number") {
                 setPoints(data.points);
             }
-        } 
-        catch (error: any) 
-        {
+        }
+        catch (error: any) {
             Alert.alert("Error", error.message);
             setHabits([]);
             setCompleted([]);
             setPoints(0);
-        } 
-        finally 
-        {
+        }
+        finally {
             setLoading(false);
         }
     };
@@ -110,8 +105,7 @@ export default function HabitsPage()
     }, []);
 
     // ------------------------ MARK HABIT COMPLETE ------------------------
-    const handleToggleHabit = async (habit: Habit) => 
-    {
+    const handleToggleHabit = async (habit: Habit) => {
         const occId = habit.intHabitOccurrenceId;
         if (!occId) {
             Alert.alert("Error", "Missing occurrence id for this habit. Try refreshing.");
@@ -330,38 +324,35 @@ export default function HabitsPage()
     const handleDeleteHabit = async () => {
         if (!selectedHabit) return;
 
-        try 
-        {
+        try {
             setLoading(true);
 
             const res = await fetch(`${baseUrl}/api/habits/delete`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                IntUserId: numericUserId,
-                IntHabitId: selectedHabit.intHabitId,
-            }),
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    IntUserId: numericUserId,
+                    IntHabitId: selectedHabit.intHabitId,
+                }),
             });
 
             if (!res.ok) {
-            const message = await res.text();
-            throw new Error(message || "Failed to delete habit");
+                const message = await res.text();
+                throw new Error(message || "Failed to delete habit");
             }
 
             const updatedHabits: Habit[] = await res.json();
 
             setHabits(updatedHabits); // or whatever your state setter is
             setModalVisible(false);
-        } 
-        catch (error: any) 
-        {
+        }
+        catch (error: any) {
             Alert.alert("Error", error.message ?? "Something went wrong deleting the habit.");
-        } 
-        finally 
-        {
+        }
+        finally {
             setLoading(false);
         }
-        };
+    };
 
     const handleSaveEdit = async () => {
         if (!selectedHabit) return;
@@ -382,43 +373,39 @@ export default function HabitsPage()
     };
 
     // ------------------------ ADD HABIT ------------------------
-    const handleAddHabit = async () => 
-    {
+    const handleAddHabit = async () => {
         const name = newHabitName.trim();
         const desc = (newHabitDescription ?? "").trim();
-        if (!name) 
-        {
+        if (!name) {
             Alert.alert("Error", "Please enter a habit name");
             return;
         }
-        try 
-        {
+        try {
             setLoading(true);
 
-            const response = await fetch(`${baseUrl}/api/habits/add`, 
-            {
-                method: "POST",
-                headers: 
+            const response = await fetch(`${baseUrl}/api/habits/add`,
                 {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify
-                ({
-                    IntUserId: numericUserId,
-                    StrHabit: name,
-                    StrDescription: desc,
-                }),
-            });
+                    method: "POST",
+                    headers:
+                    {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify
+                        ({
+                            IntUserId: numericUserId,
+                            StrHabit: name,
+                            StrDescription: desc,
+                        }),
+                });
 
-            if (!response.ok) 
-                {
+            if (!response.ok) {
                 const message = await response.text();
                 throw new Error(message || "Failed to create habit");
-                }
+            }
 
             const todaysOccurrences: Habit[] = await response.json(); // POST returns today's occurrences
             setHabits(todaysOccurrences);
-            setAddModalVisible(false);             
+            setAddModalVisible(false);
             setNewHabitName("");
             setNewHabitDescription("");
             Alert.alert("Success", "Habit created successfully!");
@@ -432,17 +419,17 @@ export default function HabitsPage()
     type MarkResponse = {
         habits: Habit[];
         points: number;
-        };
+    };
 
-        const markHabit = async (habitId: number, habitOccurrenceId: number, statusId: 1 | 2) => {
+    const markHabit = async (habitId: number, habitOccurrenceId: number, statusId: 1 | 2) => {
         const res = await fetch(`${baseUrl}/api/habits/updateoccurence`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-            IntUserId: numericUserId,
-            IntHabitId: habitId,
-            IntHabitOccurrenceId: habitOccurrenceId,
-            IntStatusId: statusId,
+                IntUserId: numericUserId,
+                IntHabitId: habitId,
+                IntHabitOccurrenceId: habitOccurrenceId,
+                IntStatusId: statusId,
             }),
         });
 
