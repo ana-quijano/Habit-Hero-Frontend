@@ -17,8 +17,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 
-//const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-const baseUrl = "http://192.168.4.69:7098";
+const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+// const baseUrl = "http://192.168.4.69:7098";
 
 type Quest = {
     intQuestId: number;
@@ -28,8 +28,8 @@ type Quest = {
 
 export default function QuestsPage() {
     // Passing userId through UserContext
-    const { user, setUser } = useUser();
-    const numericUserId = user?.userId ?? 0;
+    const { userId } = useUser();
+        const numericUserId = userId ?? 0;
 
     const [loading, setLoading] = useState(true);
     const [quests, setQuests] = useState<Quest[]>([]);
