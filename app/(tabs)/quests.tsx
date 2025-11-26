@@ -61,6 +61,10 @@ export default function QuestsPage() {
     const [newHabitName, setNewHabitName] = useState("");
     const [newHabitDescription, setNewHabitDescription] = useState("");
     const [activeQuestId, setActiveQuestId] = useState<number | null>(null);
+    const [showInviteMemberModal, setShowInviteMemberModal] = useState(false);
+    const [inviteUsername, setInviteUsername] = useState("");
+    const [inviteLoading, setInviteLoading] = useState(false);
+
 
     // ------------------------ FETCH QUESTS ------------------------
     const fetchQuests = async () =>
@@ -198,6 +202,56 @@ export default function QuestsPage() {
             await handleOpenQuestDetails(activeQuestId);
         } catch (err: any) {
             alert(err.message ?? "Error adding quest habit.");
+        }
+    };
+
+    const handleInviteMember = async () => {
+        if (!activeQuestId) {
+            Alert.alert("Error", "No quest is selected.");
+            return;
+        }
+
+        if (!inviteUsername.trim()) {
+            Alert.alert("Error", "Please enter a username to invite.");
+            return;
+        }
+
+        try {
+            setInviteLoading(true);
+          
+            const questId = activeQuestId;
+
+            const response = await fetch(`${baseUrl}/api/quests/inviteuserquest`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    intQuestId: questId,
+                    strUserName: inviteUsername.trim(),
+                }),
+            });
+
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(message || "Failed to invite user.");
+            }
+
+            const data = await response.json(); // { userQuestId: ... }
+
+            Alert.alert("Success", "User invited to this quest!", [
+                {
+                    text: "OK",
+                    onPress: () => {
+                        setShowInviteMemberModal(false);
+                        setShowQuestDetailsModal(true);
+                    },
+                },
+            ]);
+        } catch (error: any) {
+            Alert.alert("Error", error.message ?? "Failed to invite user.");
+        } finally {
+            setInviteLoading(false);
         }
     };
 
@@ -361,8 +415,12 @@ export default function QuestsPage() {
                                     />
                                     <Button
                                         label="Add Quest Members"
-                                        onPress={() => setShowQuestDetailsModal(false)}
-                                        style ={{ marginTop: 10}}
+                                        onPress={() => {
+                                            setShowQuestDetailsModal(false);
+                                            setInviteUsername("");             
+                                            setShowInviteMemberModal(true);    
+                                        }}
+                                        style={{ marginTop: 10 }}
                                     />
                                     <Button
                                         label="Close"
@@ -423,6 +481,58 @@ export default function QuestsPage() {
                                         setShowQuestDetailsModal(true);
                                         }}
                                         style={{ marginVertical: 5 }}
+                                    />
+                                </View>
+                            </View>
+                        </View>
+                    </View>
+                </Modal>
+
+                <Modal
+                    visible={showInviteMemberModal}
+                    transparent
+                    animationType="fade"
+                >
+                    <View style={styles.modalContainer}>
+                        <View style={styles.modalContent}>
+                            <Typography
+                                size={20}
+                                bold
+                                style={{ marginBottom: 8 }}
+                            >
+                                Invite User
+                            </Typography>
+
+                            <Typography
+                                size={14}
+                                style={{ textAlign: "center", marginBottom: 12 }}
+                            >
+                                Enter the username of the player you want to invite.
+                            </Typography>
+
+                            <TextInput
+                                value={inviteUsername}
+                                onChangeText={setInviteUsername}
+                                placeholder="Username"
+                                autoCapitalize="none"
+                                style={styles.input}
+                            />
+
+                            <View style={styles.modalButtons}>
+                                <View style={styles.modalButtonWrapper}>
+                                    <Button
+                                        style={{ marginVertical: 5 }}
+                                        label={inviteLoading ? "Sending..." : "Send Invite"}
+                                        onPress={handleInviteMember}
+                                        disabled={inviteLoading}
+                                    />
+                                    <Button
+                                        style={{ marginVertical: 5 }}
+                                        label="Cancel"
+                                        onPress={() => {
+                                            setShowInviteMemberModal(false);
+                                            setShowQuestDetailsModal(true); // go back to details modal
+                                        }}
                                     />
                                 </View>
                             </View>
