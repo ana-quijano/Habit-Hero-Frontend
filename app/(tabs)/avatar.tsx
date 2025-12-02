@@ -3,6 +3,7 @@ import { Typography } from "@/components/Typography";
 import { useUser } from "@/context/UserContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
+import { useFocusEffect } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -128,6 +129,9 @@ export default function AvatarPage() {
   const [avatarKey, setAvatarKey] = useState(AVATAR_CHOICES[0].key);
   const [avatarName, setAvatarName] = useState("Dean the Dragon");
   const [avatarImageName, setAvatarImageName] = useState("");
+  const [particles, setParticles] = useState<
+    { id: number; x: number; y: number; type: "heart" | "star" }[]
+  >([]);
 
   const currentAvatar = useMemo(
     () => AVATAR_CHOICES.find((a) => a.key === avatarKey) ?? AVATAR_CHOICES[0],
@@ -142,6 +146,9 @@ export default function AvatarPage() {
   // Avatar bounce & hover highlight
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const glowAnim = useRef(new Animated.Value(0)).current;
+  const rotateAnim = useRef(new Animated.Value(0)).current;
+  const jumpAnim = useRef(new Animated.Value(0)).current;
+
 
   // Avatar layout (used as a drop target bounds)
   const avatarBoxRef = useRef<View | null>(null);
@@ -155,6 +162,12 @@ export default function AvatarPage() {
   useEffect(() => {
     loadInventory();
   }, []);
+  useFocusEffect(
+    React.useCallback(() => {
+      loadInventory();
+    }, [])
+  );
+
 
   const loadInventory = async () => {
     try {
@@ -218,19 +231,109 @@ export default function AvatarPage() {
   };
 
   const animateEat = () => {
-    Animated.sequence([
-      Animated.timing(scaleAnim, {
-        toValue: 1.1,
-        duration: 140,
-        useNativeDriver: true,
-      }),
-      Animated.timing(scaleAnim, {
-        toValue: 1,
-        duration: 140,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    playRandomAvatarAnimation();
   };
+
+
+  const playRandomAvatarAnimation = () => {
+    const isHappy = happiness >= 60;
+    const isSad = happiness < 30;
+
+    // SAD SLUMP — slow droop downward
+    if (isSad) {
+      Animated.sequence([
+        Animated.timing(scaleAnim, {
+          toValue: 0.85,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.timing(jumpAnim, {
+          toValue: 12,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+        Animated.delay(300),
+        Animated.parallel([
+          Animated.timing(scaleAnim, {
+            toValue: 1.0,
+            duration: 300,
+            useNativeDriver: true,
+          }),
+          Animated.timing(jumpAnim, {
+            toValue: 0,
+            duration: 200,
+            useNativeDriver: true,
+          }),
+        ]),
+      ]).start();
+
+      return;
+    }
+
+    // Calm animations
+    const calmAnimations = [
+      Animated.sequence([
+        Animated.timing(jumpAnim, { toValue: -18, duration: 140, useNativeDriver: true }),
+        Animated.timing(jumpAnim, { toValue: 0, duration: 140, useNativeDriver: true }),
+      ]),
+      Animated.sequence([
+        Animated.timing(scaleAnim, { toValue: 1.15, duration: 180, useNativeDriver: true }),
+        Animated.timing(scaleAnim, { toValue: 1.0, duration: 180, useNativeDriver: true }),
+      ]),
+      Animated.sequence([
+        Animated.timing(jumpAnim, { toValue: -6, duration: 80, useNativeDriver: true }),
+        Animated.timing(jumpAnim, { toValue: 6, duration: 80, useNativeDriver: true }),
+        Animated.timing(jumpAnim, { toValue: 0, duration: 80, useNativeDriver: true }),
+      ]),
+    ];
+
+    // Happy animations
+    const happyAnimations = [
+      Animated.sequence([
+        Animated.timing(jumpAnim, { toValue: -28, duration: 130, useNativeDriver: true }),
+        Animated.timing(jumpAnim, { toValue: 0, duration: 130, useNativeDriver: true }),
+        Animated.timing(jumpAnim, { toValue: -18, duration: 110, useNativeDriver: true }),
+        Animated.timing(jumpAnim, { toValue: 0, duration: 110, useNativeDriver: true }),
+      ]),
+      Animated.sequence([
+        Animated.timing(rotateAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
+        Animated.timing(rotateAnim, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ]),
+      Animated.sequence([
+        Animated.timing(scaleAnim, { toValue: 1.3, duration: 140, useNativeDriver: true }),
+        Animated.timing(scaleAnim, { toValue: 0.85, duration: 140, useNativeDriver: true }),
+        Animated.timing(scaleAnim, { toValue: 1.0, duration: 160, useNativeDriver: true }),
+      ]),
+    ];
+
+    const pool = isHappy ? happyAnimations : calmAnimations;
+    const idx = Math.floor(Math.random() * pool.length);
+    pool[idx].start();
+  };
+
+  const spawnParticles = () => {
+    const centerX = avatarLayout.x + avatarLayout.w / 2;
+    const centerY = avatarLayout.y + avatarLayout.h / 2;
+
+    const particleTypes: Array<"heart" | "star"> = ["heart", "star"];
+
+    const newParticles = Array.from({ length: 5 }).map(() => ({
+      id: Date.now() + Math.random(),
+      x: centerX + (Math.random() * 80 - 40),
+      y: centerY + (Math.random() * 60 - 30),
+      type: particleTypes[Math.floor(Math.random() * particleTypes.length)],
+    }));
+
+    // ADD
+    setParticles((prev) => [...prev, ...newParticles]);
+
+    // REMOVE AFTER 500ms
+    setTimeout(() => {
+      setParticles((prev) => prev.filter(p => !newParticles.some(n => n.id === p.id)));
+    }, 500);
+  };
+
+
 
   // ────────────────────────────────────────────────────────────────────────────
   // Per-item PanResponder: enables starting a global drag overlay
@@ -309,6 +412,7 @@ export default function AvatarPage() {
               Haptics.notificationAsync(
                 Haptics.NotificationFeedbackType.Success
               ).catch(() => { });
+              spawnParticles();
 
               // 3️⃣ Backend call
               fetch(
@@ -428,25 +532,39 @@ export default function AvatarPage() {
     setAvatarModalVisible(true);
   };
 
-  const confirmAvatar = () => {
+  const confirmAvatar = async () => {
     const finalName = pendingAvatarName?.trim() || avatarName;
 
-    setAvatarKey(pendingAvatarKey);
-    setAvatarName(finalName);
-    setAvatarModalVisible(false);
+    try {
+      const res = await fetch(`${baseUrl}/api/avatar/setavatar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: numericUserId,
+          avatarKey: pendingAvatarKey,
+          avatarName: finalName,
+        }),
+      });
 
-    // OPTIONAL: Save avatar selection + name to backend
-    fetch(`${baseUrl}/api/avatar/setavatar`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        userId: numericUserId,
-        avatarKey: pendingAvatarKey,
-        avatarName: finalName,
-      }),
-    }).catch(() => { });
+      if (!res.ok) throw new Error("Avatar creation failed");
+      const data = await res.json();
 
+      // Update UI from backend response
+      setAvatarName(data.avatarName);
+      setImageName(data.imageName);
+      setHealth(data.health);
+      setHappiness(data.happiness);
+
+      // New avatars have empty inventories
+      setInventory([]);
+
+      setAvatarModalVisible(false);
+    } catch (err) {
+      console.error(err);
+      Alert.alert("Error", "Could not create avatar.");
+    }
   };
+
   const saveAvatarName = async () => {
     if (!tempName.trim()) {
       Alert.alert("Name required", "Please enter a valid name.");
@@ -484,31 +602,35 @@ export default function AvatarPage() {
       <SafeAreaView style={{ flex: 1, alignItems: "center" }}>
         {/* Avatar section */}
         <View style={styles.avatarSection}>
-          <Animated.View
+          <View
             ref={avatarBoxRef}
             onLayout={() => {
               avatarBoxRef.current?.measure((_x, _y, w, h, pageX, pageY) => {
                 setAvatarLayout({ x: pageX, y: pageY, w, h });
               });
             }}
-            style={[
-              styles.avatarBox,
-              {
-                transform: [{ scale: scaleAnim }],
-                shadowOpacity: (glowAnim as unknown as Animated.AnimatedInterpolation<number>).interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0.15, 0.45],
-                }) as unknown as number,
-              },
-            ]}
+            style={styles.avatarBox}
           >
-            <Image
+            <Animated.Image
               source={avatarImageSource}
-              style={styles.avatar}
               resizeMode="contain"
+              style={[
+                styles.avatar,
+                {
+                  transform: [
+                    { scale: scaleAnim },
+                    { translateY: jumpAnim },
+                    {
+                      rotate: rotateAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: ["0deg", "360deg"],
+                      }),
+                    },
+                  ],
+                },
+              ]}
             />
-
-          </Animated.View>
+          </View>
           {/* Avatar name + health inside an opaque box */}
           <View style={styles.statusBox}>
             <View style={{ alignItems: "center", marginTop: 8 }}>
@@ -643,6 +765,25 @@ export default function AvatarPage() {
             </Pressable>
           </Pressable>
         </Modal>
+        {particles.map((p) => (
+          <Animated.Image
+            key={p.id}
+            source={
+              p.type === "heart"
+                ? require("@/assets/images/Heart.png")
+                : require("@/assets/images/star.png")
+            }
+            style={{
+              position: "absolute",
+              left: p.x,
+              top: p.y,
+              width: 60,
+              height: 60,
+            }}
+            resizeMode="contain"
+          />
+        ))}
+
       </SafeAreaView>
     </ImageBackground>
   );
