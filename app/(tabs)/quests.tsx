@@ -284,16 +284,93 @@ export default function QuestsPage() {
     };
 
     // ------------------------ ACCEPT QUEST INVITE ------------------------
-    const handleAcceptInvite = (invite: QuestInvite) => {
-        console.log("Accept invite for quest:", invite.intQuestId);
-        // we'll wire API call next
-        };
+    const handleAcceptInvite = async (invite: QuestInvite) => {
+        if (!userId) {
+            Alert.alert("Error", "User not found. Please sign in again.");
+            return;
+        }
 
-    // ------------------------ REJECT QUEST INVITE------------------------
-    const handleRejectInvite = (invite: QuestInvite) => {
-        console.log("Reject invite for quest:", invite.intQuestId);
-        // we'll wire API call next
+        try {
+            console.log("✅ Accepting invite:", invite.intUserQuestId);
+
+            const response = await fetch(`${baseUrl}/api/quests/acceptinvite`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                intUserQuestId: invite.intUserQuestId,
+                intUserId: userId,
+            }),
+            });
+
+            if (!response.ok) {
+            const errorText = await response.text();
+            console.error("Accept invite failed:", errorText);
+            throw new Error(errorText || "Failed to accept invite.");
+            }
+
+            // Remove this invite from the list
+            setInvites((prev) =>
+            prev.filter((i) => i.intUserQuestId !== invite.intUserQuestId)
+            );
+
+            // Close modal when no more invites
+            if (invites.length === 1) setShowInvitesModal(false);
+
+            Alert.alert("Quest joined!", `You joined "${invite.strQuestName}".`);
+         
+            await fetchQuests();
+
+        } catch (err: any) {
+            Alert.alert(
+            "Error",
+            err.message || "Something went wrong while accepting the invite."
+            );
+        }
         };
+    // ------------------------ REJECT QUEST INVITE------------------------
+    const handleRejectInvite = async (invite: QuestInvite) => {
+        if (!userId) {
+            Alert.alert("Error", "User not found. Please sign in again.");
+            return;
+        }
+
+        try {
+            console.log("🗑 Rejecting invite:", invite.intUserQuestId);
+
+            const response = await fetch(`${baseUrl}/api/quest/rejectquestinvite`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                intUserQuestId: invite.intUserQuestId,
+                intUserId: userId,
+            }),
+            });
+
+            if (!response.ok) {
+            const errorText = await response.text();
+            console.error("Reject invite failed:", errorText);
+            throw new Error(errorText || "Failed to reject invite.");
+            }
+
+            // Remove this invite from the list
+            setInvites((prev) =>
+            prev.filter((i) => i.intUserQuestId !== invite.intUserQuestId)
+            );
+
+            // Optional: close modal when no more invites
+            // if (invites.length === 1) setShowInvitesModal(false);
+
+            Alert.alert(
+            "Invite declined",
+            `You declined "${invite.strQuestName}".`
+            );
+        } catch (err: any) {
+            Alert.alert(
+            "Error",
+            err.message || "Something went wrong while rejecting the invite."
+            );
+        }
+    };
 
     // ------------------------ DELETE QUEST ------------------------
     const deleteQuest = async (questId: number, userId: number) => {
