@@ -3,7 +3,9 @@ import { Typography } from "@/components/Typography";
 import { useUser } from "@/context/UserContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
+import Checkbox from 'expo-checkbox';
 import React, { useEffect, useState } from "react";
+
 import {
     ActivityIndicator,
     Alert,
@@ -17,13 +19,20 @@ import {
 } from "react-native";
 
 
-const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-// const baseUrl = "http://192.168.4.69:7098";
+// const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+const baseUrl = "http://192.168.4.69:7098";
 
 type Quest = {
     intQuestId: number;
     strQuestName: string;
     decPointsPot: number;
+};
+
+type QuestInvite = {
+  intUserQuestId: number;
+  intQuestId: number;
+  strQuestName: string;
+  decPointsPot: number;
 };
 
 interface QuestUser {
@@ -37,6 +46,7 @@ interface QuestHabit {
 }
 
 interface QuestDetails {
+  intQuestId: number;
   strQuestName: string;
   intPointsPot: number;
   users: QuestUser[];
@@ -45,7 +55,7 @@ interface QuestDetails {
 
 export default function QuestsPage() {
     // Passing userId through UserContext
-    const { userId, username } = useUser();
+    const { userId } = useUser();
     const numericUserId = userId ?? 0;
     const [loading, setLoading] = useState(true);
     const [quests, setQuests] = useState<Quest[]>([]);
@@ -64,6 +74,10 @@ export default function QuestsPage() {
     const [showInviteMemberModal, setShowInviteMemberModal] = useState(false);
     const [inviteUsername, setInviteUsername] = useState("");
     const [inviteLoading, setInviteLoading] = useState(false);
+    const [points, setPoints] = useState<number>(0);
+    const [invites, setInvites] = useState<QuestInvite[]>([]);
+    const [showInvitesModal, setShowInvitesModal] = useState(false);
+
 
 
     // ------------------------ FETCH QUESTS ------------------------
@@ -80,13 +94,22 @@ export default function QuestsPage() {
             }
 
             const data = await response.json();
+
             const questList: Quest[] = Array.isArray(data.quests) ? data.quests : [];
             setQuests(questList);
+
+            const inviteList: QuestInvite[] = Array.isArray(data.invites) ? data.invites : [];
+            setInvites(inviteList);
+
+            if (typeof data.points === "number") {
+                setPoints(data.points);
+            }
         }
         catch (error: any) 
         {
             Alert.alert("Error", error.message);
             setQuests([]);
+            setInvites([]);
         } 
         finally 
         {
@@ -97,6 +120,10 @@ export default function QuestsPage() {
     useEffect(() => {
             fetchQuests();
         }, []);
+
+    useEffect(() => {
+        console.log("Invites in state:", invites);
+        }, [invites]);
 
     // ------------------------ CREATE NEW QUEST ------------------------
     const handleCreateQuest = async () => {
@@ -205,6 +232,7 @@ export default function QuestsPage() {
         }
     };
 
+    // ------------------------ INVITE NEW QUEST USER ------------------------
     const handleInviteMember = async () => {
         if (!activeQuestId) {
             Alert.alert("Error", "No quest is selected.");
@@ -255,6 +283,41 @@ export default function QuestsPage() {
         }
     };
 
+    // ------------------------ ACCEPT QUEST INVITE ------------------------
+    const handleAcceptInvite = (invite: QuestInvite) => {
+        console.log("Accept invite for quest:", invite.intQuestId);
+        // we'll wire API call next
+        };
+
+    // ------------------------ REJECT QUEST INVITE------------------------
+    const handleRejectInvite = (invite: QuestInvite) => {
+        console.log("Reject invite for quest:", invite.intQuestId);
+        // we'll wire API call next
+        };
+
+    // ------------------------ DELETE QUEST ------------------------
+    const deleteQuest = async (questId: number, userId: number) => {
+        try {
+            const response = await fetch(`${baseUrl}/api/quests/deletequest`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ intQuestId: questId, intUserId: userId }),
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(errorText || "Failed to delete quest.");
+            }
+
+            Alert.alert("Success", "Quest successfully deleted."); 
+            setShowQuestDetailsModal(false);                               
+            fetchQuests();
+
+        } catch (error: any) {
+            Alert.alert("Error", error.message || "Unable to delete quest.");
+        }
+    };
+
     const renderQuest = ({ item }: { item: Quest }) => (
         <View style={styles.habitItem}>
             <View style={styles.habitRow}>
@@ -279,10 +342,28 @@ export default function QuestsPage() {
             resizeMode="cover"
         >
             <View style={styles.container}>
+                <View style={[styles.headerRow, { justifyContent: "flex-end" }]}>
+                    <View style={styles.pointsBox}>
+                        {/* <Animated.View style={{ transform: [{ scale: pointsScale }] }}> */}
+                            <Typography variant="subheader" bold color="#fff" >
+                                ⭐ {points}
+                            </Typography>
+                        {/* </Animated.View> */}
+                    </View>
+                </View>
                 <View style={[styles.headerRow, { marginTop: 20, justifyContent: "center", alignItems: "center",  }]}>
                     <Typography variant="header" bold style={{ fontSize: 24 }}>
                         QUESTS
                     </Typography>
+
+                    {invites.length > 0 && (
+                        <TouchableOpacity
+                        onPress={() => setShowInvitesModal(true)}
+                        style={{ marginLeft: 12 }}
+                        >
+                        <Typography size={22}>💬</Typography>
+                        </TouchableOpacity>
+                    )}
                 </View>
             
                 {/* ----------------- QUEST LIST ----------------- */}     
@@ -313,8 +394,8 @@ export default function QuestsPage() {
                 >
                     <View style={styles.modalContainer}>
                         <View style={styles.modalContent}>
-                            <Typography size={22} bold>
-                                Create a New Quest
+                            <Typography size={22} bold style={{ marginBottom: 10 }}>
+                                Create Quest
                             </Typography>
 
                             {/* Quest Title */}
@@ -323,6 +404,7 @@ export default function QuestsPage() {
                                 value={newTitle}
                                 onChangeText={setNewTitle}
                                 style={styles.input}
+                                placeholderTextColor="#555"
                             />
 
                             {/* Points Pot */}
@@ -332,18 +414,74 @@ export default function QuestsPage() {
                                 onChangeText={setNewPoints}
                                 keyboardType="numeric"
                                 style={[styles.input, { marginTop: spacing.sm }]}
+                                placeholderTextColor="#555"
                             />
 
-                            <Button label="Create" onPress={handleCreateQuest} />
+                            <Button label="Create" 
+                                onPress={handleCreateQuest}
+                                style={{ marginTop: 10 }} />
 
-                            <TouchableOpacity
-                                style={{ marginTop: spacing.sm }}
+                            <Button label="Cancel"
                                 onPress={() => setShowCreateModal(false)}
-                            >
-                                <Typography>Cancel</Typography>
-                            </TouchableOpacity>
+                                style={{ marginTop: 10 }}
+                            />
                         </View>
                     </View>
+                </Modal>
+
+                {/* ----------------- QUEST INVITES MODAL ----------------- */}
+                <Modal
+                transparent
+                animationType="fade"
+                visible={showInvitesModal}
+                onRequestClose={() => setShowInvitesModal(false)}
+                >
+                <View style={styles.invitesOverlay}>
+                    <View style={styles.invitesCard}>
+                    <Typography variant="header" bold style={{ marginBottom: 12 }}>
+                        Quest Invites
+                    </Typography>
+
+                    {invites.length === 0 ? (
+                        <Typography variant="smalltext" style={{ fontStyle: "italic" }}>
+                            You don’t have any pending invites.
+                        </Typography>
+                        ) : (
+                        invites.map((invite) => (
+                            <View key={invite.intUserQuestId} style={styles.inviteCard}>
+                                <Typography variant="subheader">
+                                    {invite.strQuestName}
+                                </Typography>
+                                <Typography variant="smalltext" style={{ marginTop: 2 }}>
+                                    Stake: {invite.decPointsPot}
+                                </Typography>
+
+                                <View style={styles.inviteButtons}>
+                                    <Button
+                                    label="Accept"
+                                    textStyle={{ fontSize: 16 }}
+                                    onPress={() => handleAcceptInvite(invite)}
+                                    style={{ marginRight: 2,  flexShrink: 1  }}
+                                    />
+                                    <Button
+                                    label="Reject"
+                                    textStyle={{ fontSize: 16 }}
+                                    onPress={() => handleRejectInvite(invite)}
+                                    style={{ flexShrink: 1 }}
+                                    variant="secondary"
+                                    />
+                                </View>
+                            </View>
+                        ))
+                        )}
+
+                    <Button
+                        label="Close"
+                        onPress={() => setShowInvitesModal(false)}
+                        style={{ marginTop: 16 }}
+                    />
+                    </View>
+                </View>
                 </Modal>
                 
                 {/* ----------------- QUEST DETAILS MODAL  ----------------- */}   
@@ -370,38 +508,48 @@ export default function QuestsPage() {
                             </Typography>
 
                             {/* Users */}
-                            <Typography bold style={{ marginTop: 16 }}>
-                                Players in Quest
-                            </Typography>
-
-                            {questDetails.users.length === 0 ? (
-                                <Typography size={14}>No players yet.</Typography>
-                            ) : (
-                                questDetails.users.map(user => (
-                                <Typography key={user.intUserId} size={14}>
-                                    • {user.strUsername}
+                            <View style={styles.sectionContainerBlue}>
+                                <Typography variant="subheader" style={{ marginTop: 2 }}>
+                                    Players in Quest:
                                 </Typography>
-                                ))
-                            )}
+
+                                {questDetails.users.length === 0 ? (
+                                    <Typography variant="smalltext" size={18} style={{ marginTop: 4, fontStyle: "italic" }}>No players yet.</Typography>
+                                ) : (
+                                    questDetails.users.map(user => (
+                                    <Typography variant="smalltext" size={18} key={user.intUserId} style={{ marginTop: 4, paddingLeft: 12  }}>
+                                        • {user.strUsername}
+                                    </Typography>
+                                    ))
+                                )}
+                            </View>
 
                             {/* Habits */}
-                            <Typography bold style={{ marginTop: 16 }}>
-                                Habits in This Quest
-                            </Typography>
+                            <View style={styles.sectionContainerGreen}>
+                                <Typography variant="subheader" style={{ marginTop: 2}}>
+                                    Quest Habits:
+                                </Typography>
 
-                            {questDetails.habits.length === 0 ? (
-                                <Typography size={14}>No habits added yet.</Typography>
-                            ) : (
-                                questDetails.habits.map((habit, index) => (
-                                <View key={index} style={{ marginTop: 6 }}>
-                                    <Typography size={14}>• {habit.strHabitName}</Typography>
-                                    {habit.strDescription ? (
-                                    <Typography size={12}>{habit.strDescription}</Typography>
-                                    ) : null}
-                                </View>
-                                ))
-                            )}
-
+                                {questDetails.habits.length === 0 ? (
+                                    <Typography variant="smalltext" size={18} style={{ marginTop: 4, fontStyle: "italic" }}>No habits added yet.</Typography>
+                                ) : (
+                                    questDetails.habits.map((habit, index) => (
+                                    <View key={index} 
+                                        style={{ marginTop: 6, flexDirection: "row", alignItems: "flex-start", paddingLeft: 12 }}>
+                                        <Checkbox
+                                        
+                                            style={{ marginRight: 12, marginTop: 4 }}
+                                        />
+                                        <View style={{ flex: 1 }}>
+                                            <Typography variant="subheader" size={14}>{habit.strHabitName}</Typography>
+                                            {habit.strDescription ? (
+                                            <Typography variant="smallertext">{habit.strDescription}</Typography>
+                                            ) : null}
+                                        </View>
+                                    </View>
+                                    ))
+                                )}
+                            </View>
                             {/* button */}
                             <View style={styles.modalButtons}>
                                 <View style={styles.modalButtonWrapper}>
@@ -419,6 +567,24 @@ export default function QuestsPage() {
                                             setShowQuestDetailsModal(false);
                                             setInviteUsername("");             
                                             setShowInviteMemberModal(true);    
+                                        }}
+                                        style={{ marginTop: 10 }}
+                                    />
+                                    <Button
+                                        label="Delete Quest"
+                                        onPress={() => {
+                                            Alert.alert(
+                                                "Confirm Delete",
+                                                "Are you sure you want to delete this quest?",
+                                                [
+                                                    { text: "Cancel", style: "cancel" },
+                                                    {
+                                                        text: "Delete",
+                                                        style: "destructive",
+                                                        onPress: () => deleteQuest(questDetails.intQuestId, numericUserId),
+                                                    },
+                                                ]
+                                            );
                                         }}
                                         style={{ marginTop: 10 }}
                                     />
@@ -625,6 +791,62 @@ const styles = StyleSheet.create({
     starImage: {
         resizeMode: "contain",
     },
+
+    sectionContainerBlue: {
+        backgroundColor: "#b7e8e9ff", 
+        
+        borderColor: "black",
+        padding: 12,
+        borderRadius: 8,
+        marginTop: 16
+    },
+
+    sectionContainerGreen: {
+        backgroundColor: "#cce9bfff", 
+        borderWidth: 1,
+        borderColor: "black",
+        padding: 12,
+        borderRadius: 8,
+        marginTop: 16
+    },
+
+    invitesOverlay: {
+        flex: 1,
+        backgroundColor: "rgba(0,0,0,0.5)",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    invitesCard: {
+        width: "85%",
+        backgroundColor: "#fff",
+        borderRadius: 16,
+        padding: 16,
+    },
+    inviteCard: {
+        marginBottom: 16,
+        padding: 12,
+        borderWidth: 1,
+        backgroundColor: "white",
+        borderColor: "black",
+        borderRadius: 8,
+    },
+    inviteRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingVertical: 8,
+        borderBottomWidth: 1,
+        borderBottomColor: "#ddd",
+    },
+
+    inviteButtons: {
+        marginTop: 10,
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "flex-start",
+        gap: 10,
+        width: "100%",
+    }
     // congratsCard: {
     // backgroundColor: "#FFEB3B",      // bright yellow
     // paddingVertical: 18,

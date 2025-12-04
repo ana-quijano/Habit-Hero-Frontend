@@ -44,8 +44,8 @@ const ITEM_ASSETS: Record<string, number> = {
 };
 const FALLBACK_ASSET = require("@/assets/crops/Tomato.png");
 
-const baseUrl =
-    "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+// const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+const baseUrl = "http://192.168.4.69:7098";
 
 type ShopItem = {
     id: number | string;
