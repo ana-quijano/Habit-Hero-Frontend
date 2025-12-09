@@ -37,9 +37,9 @@ interface AIHabitSuggestion
     strDescription: string;
 }
 
-// const baseUrl =
+const baseUrl =
     "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-const baseUrl = "http://192.168.4.69:7098";
+// const baseUrl = "http://192.168.4.69:7098";
 
 export default function HabitsPage() {
     const [habits, setHabits] = useState<Habit[]>([]);
