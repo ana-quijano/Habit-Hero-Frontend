@@ -36,15 +36,12 @@ export default function HomeScreen() {
           </Link>
 
           {/* Habits */}
-          {/* <Link href={"/habits" as Href} asChild>
-            <Button label="Habits" onPress={() => { }} variant="primary" style={styles.menuButton} />
-          </Link> */}
           <Link href={{ pathname: "/habits", params: { userId: userId } }} asChild>
-            <Button label="Habits" onPress={() => {}} variant="primary" style={styles.menuButton} />
+            <Button label="Habits" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 
           {/* Quests */}
-          <Link href={"/quests" as Href} asChild>
+          <Link href={{ pathname: "/quests", params: { userId: userId } }} asChild>
             <Button label="Quests" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 

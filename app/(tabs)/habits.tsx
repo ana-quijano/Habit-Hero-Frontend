@@ -19,8 +19,7 @@ import {
     View
 } from "react-native";
 
-const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
-// const baseUrl = "http://192.168.4.69:7098";
+
 
 interface Habit 
 {
@@ -37,6 +36,10 @@ interface AIHabitSuggestion
     strHabit: string;
     strDescription: string;
 }
+
+const baseUrl =
+    "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
+// const baseUrl = "http://192.168.4.69:7098";
 
 export default function HabitsPage() {
     const [habits, setHabits] = useState<Habit[]>([]);
@@ -68,9 +71,15 @@ export default function HabitsPage() {
         try {
             setLoading(true);
 
-            const response = await fetch(`${baseUrl}/api/menu/${numericUserId}`, { method: "GET" });
-
-            if (!response.ok) throw new Error("Failed to fetch habits");
+            const Url = `${baseUrl}/api/menu/${numericUserId}`
+            console.log(Url)
+            const response = await fetch(Url, { method: "GET" });
+            console.log("fetchHabits status:", response.status);
+            if (!response.ok) {
+            const text = await response.text();
+            console.log("fetchHabits error body:", text);
+            throw new Error(`Status ${response.status}: ${text || "Failed to fetch habits"}`);
+        }
 
             const data = await response.json();
             const list: Habit[] = Array.isArray(data.habits) ? data.habits : [];
@@ -100,8 +109,10 @@ export default function HabitsPage() {
     };
 
     useEffect(() => {
+        if (!numericUserId) return;
+        console.log("UserID:", numericUserId);
         fetchHabits();
-    }, []);
+    }, [numericUserId]);
 
     // ------------------------ MARK HABIT COMPLETE ------------------------
     const handleToggleHabit = async (habit: Habit) => {
