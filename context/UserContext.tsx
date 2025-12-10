@@ -12,6 +12,8 @@ const UserContext = createContext<UserContextType>({
     setUserId: () => { },
     username: null,
     setUsername: () => { },
+
+    
 });
 
 export function UserProvider({ children }: { children: React.ReactNode }) {
