@@ -226,7 +226,7 @@ export default function ShopPage() {
         >
             <SafeAreaView style={{ flex: 1 }}>
                 <View style={styles.container}>
-                    <Typography variant="subheader" bold style={styles.shopTitle}>
+                    <Typography bold style={styles.shopTitle}>
                         SHOP
                     </Typography>
                     <Typography variant="body" bold style={styles.pointsText}>
