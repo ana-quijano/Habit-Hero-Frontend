@@ -9,7 +9,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
+    Animated,
     FlatList,
+    Image,
     ImageBackground,
     Modal,
     StyleSheet,
@@ -32,7 +34,7 @@ type QuestInvite = {
   intUserQuestId: number;
   intQuestId: number;
   strQuestName: string;
-  decPointsPot: number;
+  decPoints: number;
 };
 
 interface QuestUser {
@@ -55,7 +57,7 @@ interface QuestDetails {
 
 export default function QuestsPage() {
     // Passing userId through UserContext
-    const { userId, setPoints, points } = useUser();
+    const { userId, points, setPoints } = useUser();
     const numericUserId = userId ?? 0;
     const [loading, setLoading] = useState(true);
     const [quests, setQuests] = useState<Quest[]>([]);
@@ -76,7 +78,9 @@ export default function QuestsPage() {
     const [inviteLoading, setInviteLoading] = useState(false);
     const [invites, setInvites] = useState<QuestInvite[]>([]);
     const [showInvitesModal, setShowInvitesModal] = useState(false);
-
+    const fadeAnimation = React.useRef(new Animated.Value(0)).current;
+    const scaleAnimation = React.useRef(new Animated.Value(0.9)).current;
+    const pointsScale = React.useRef(new Animated.Value(1)).current;
 
 
     // ------------------------ FETCH QUESTS ------------------------
@@ -183,6 +187,10 @@ export default function QuestsPage() {
                 throw new Error(msg || "Failed to create quest.");
             }
 
+            const data = await response.json();
+            Alert.alert("Success", "Quest successfully created!");
+            setPoints(data.points);
+
             // Reset UI
             setNewTitle("");
             setNewPoints("");
@@ -249,6 +257,8 @@ export default function QuestsPage() {
             throw new Error(msg || "Failed to add quest habit.");
             }
 
+            
+            
             // Reset fields and close modal
             setNewHabitName("");
             setNewHabitDescription("");
@@ -333,7 +343,6 @@ export default function QuestsPage() {
 
             if (!response.ok) {
             const errorText = await response.text();
-            console.error("Accept invite failed:", errorText);
             throw new Error(errorText || "Failed to accept invite.");
             }
 
@@ -344,9 +353,10 @@ export default function QuestsPage() {
 
             // Close modal when no more invites
             if (invites.length === 1) setShowInvitesModal(false);
-
-            Alert.alert("Quest joined!", `You joined "${invite.strQuestName}".`);
-         
+            
+            const data = await response.json();
+            Alert.alert("Success!", `You joined quest "${invite.strQuestName}".`);
+            setPoints(data.points);
             await fetchQuests();
 
         } catch (err: any) {
@@ -427,15 +437,26 @@ export default function QuestsPage() {
     const renderQuest = ({ item }: { item: Quest }) => (
         <View style={styles.habitItem}>
             <View style={styles.habitRow}>
-                <TouchableOpacity onPress={() => handleOpenQuestDetails(item.intQuestId)}>
+                <TouchableOpacity 
+                    onPress={() => handleOpenQuestDetails(item.intQuestId)} 
+                    style={styles.questTouchArea}
+                >
+                    <View style={styles.questRow}>
+                        <Image
+                            source={require("@/assets/images/ship.png")}
+                            style={styles.questIcon}
+                        />
 
-                    <Typography variant="subheader" >
-                        {item.strQuestName}
-                    </Typography>
+                        <View style={{ marginLeft: 8 }}>
+                            <Typography variant="subheader">
+                                {item.strQuestName}
+                            </Typography>
 
-                    <Typography variant="smallertext" color="#666">
-                        {item.decPointsPot}
-                    </Typography>
+                            <Typography variant="smallertext" color="#666">
+                                {item.decPointsPot}
+                            </Typography>
+                        </View>
+                    </View>
                 </TouchableOpacity>
             </View>
         </View>
@@ -450,11 +471,11 @@ export default function QuestsPage() {
             <View style={styles.container}>
                 <View style={[styles.headerRow, { justifyContent: "flex-end" }]}>
                     <View style={styles.pointsBox}>
-                        {/* <Animated.View style={{ transform: [{ scale: pointsScale }] }}> */}
+                        <Animated.View style={{ transform: [{ scale: pointsScale }] }}>
                             <Typography variant="subheader" bold color="#fff" >
                                 ⭐ {points}
                             </Typography>
-                        {/* </Animated.View> */}
+                        </Animated.View>
                     </View>
                 </View>
                 <View style={[styles.headerRow, { marginTop: 20, justifyContent: "center", alignItems: "center",  }]}>
@@ -500,13 +521,16 @@ export default function QuestsPage() {
                 >
                     <View style={styles.modalContainer}>
                         <View style={styles.modalContent}>
-                            <Typography size={22} bold style={{ marginBottom: 10 }}>
+                            <Typography size={22} bold style={{ marginBottom: 20 }}>
                                 Create Quest
                             </Typography>
 
                             {/* Quest Title */}
+                            <Typography variant="bodysmall">
+                                Quest Name
+                            </Typography>
                             <TextInput
-                                placeholder="Quest Title"
+                                placeholder=""
                                 value={newTitle}
                                 onChangeText={setNewTitle}
                                 style={styles.input}
@@ -514,13 +538,26 @@ export default function QuestsPage() {
                             />
 
                             {/* Points Pot */}
+                            <Typography variant="bodysmall">
+                                Points Stake
+                            </Typography>
                             <TextInput
-                                placeholder="Points Stake (e.g., 100)"
+                                placeholder="Required points contribution to join quest"
                                 value={newPoints}
                                 onChangeText={setNewPoints}
                                 keyboardType="numeric"
                                 style={[styles.input, { marginTop: spacing.sm }]}
                                 placeholderTextColor="#555"
+                            />
+
+                            {/* End Date */}
+                            <Typography variant="bodysmall">
+                                End Date
+                            </Typography>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="YYYY-MM-DD"
+                                placeholderTextColor="#999"
                             />
 
                             <Button label="Create" 
@@ -559,7 +596,7 @@ export default function QuestsPage() {
                                     {invite.strQuestName}
                                 </Typography>
                                 <Typography variant="smalltext" style={{ marginTop: 2 }}>
-                                    Stake: {invite.decPointsPot}
+                                    Stake: {invite.decPoints}
                                 </Typography>
 
                                 <View style={styles.inviteButtons}>
@@ -610,7 +647,7 @@ export default function QuestsPage() {
 
                             {/* Points pot */}
                             <Typography style={{ marginTop: 8 }}>
-                                Points Pot: {questDetails.intPointsPot}
+                                Total Pot: {questDetails.intPointsPot}
                             </Typography>
 
                             {/* Users */}
@@ -952,7 +989,22 @@ const styles = StyleSheet.create({
         justifyContent: "flex-start",
         gap: 10,
         width: "100%",
-    }
+    },
+    questTouchArea: {
+    flexDirection: "row",
+    alignItems: "center",
+},
+
+questRow: {
+    flexDirection: "row",
+    alignItems: "center",
+},
+
+questIcon: {
+    width: 28,
+    height: 28,
+    marginRight: 6,
+},
     // congratsCard: {
     // backgroundColor: "#FFEB3B",      // bright yellow
     // paddingVertical: 18,

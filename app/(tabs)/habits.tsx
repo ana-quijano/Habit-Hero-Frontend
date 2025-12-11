@@ -356,7 +356,7 @@ export default function HabitsPage() {
 
             const updatedHabits: Habit[] = await res.json();
 
-            setHabits(updatedHabits); // or whatever your state setter is
+            setHabits(updatedHabits);
             setModalVisible(false);
         }
         catch (error: any) {
@@ -421,7 +421,7 @@ export default function HabitsPage() {
             setAddModalVisible(false);
             setNewHabitName("");
             setNewHabitDescription("");
-            Alert.alert("Success", "Habit created successfully!");
+            
         } catch (error: any) {
             Alert.alert("Error", error.message ?? "Unknown error");
         } finally {
@@ -816,8 +816,8 @@ const styles = StyleSheet.create({
         backgroundColor: "rgba(0,0,0,0.4)",
     },
     starContainer: {
-        width: 400,
-        height: 400,
+        width: 600,
+        height: 600,
         justifyContent: "center",
         alignItems: "center",
     },

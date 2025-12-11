@@ -9,10 +9,12 @@ import { Typography } from "../../components/Typography";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
 
+
 export default function SignInScreen() {
   const { setUserId, setUsername, setPoints } = useUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  
 
   //const { setUser } = useUser();
 
