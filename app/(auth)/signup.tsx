@@ -2,7 +2,7 @@ import { AnimatedIntro } from "@/components/AnimatedIntro";
 import { textsizing } from "@/theme/textsizing";
 import { Href, Link } from "expo-router";
 import React, { useState } from "react";
-import { ImageBackground, Keyboard, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
+import { ImageBackground, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
 import { Typography } from "../../components/Typography";
@@ -49,6 +49,15 @@ export default function SignUpScreen() {
 
 
   return (
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 1 : 0}
+    >
+    <ScrollView
+      contentContainerStyle={{ flexGrow: 1, padding: 0 }}
+      keyboardShouldPersistTaps="handled"
+    >
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <ImageBackground
         source={require("../../assets/images/background.png")} // same farm background
@@ -57,11 +66,6 @@ export default function SignUpScreen() {
       >
         <AnimatedIntro />
         <View style={styles.container}>
-          {/* Subtitle */}
-          <Typography variant="body" style={styles.subtitle}>
-            Create an account to grow your habits 🌻
-          </Typography>
-
           {/* Input fields */}
           <Input
             placeholder="Username"
@@ -111,6 +115,8 @@ export default function SignUpScreen() {
         </View>
       </ImageBackground>
     </TouchableWithoutFeedback>
+    </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

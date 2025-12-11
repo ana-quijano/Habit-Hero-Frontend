@@ -30,19 +30,11 @@ export default function HomeScreen() {
             Hello, {username ?? "Hero"}!
           </Typography>
 
-          {/* Profile */}
-          <Link href={"/profile" as Href} asChild>
-            <Button label="Profile" onPress={() => { }} variant="primary" style={styles.menuButton} />
-          </Link>
+          
 
           {/* Habits */}
           <Link href={{ pathname: "/habits", params: { userId: userId } }} asChild>
             <Button label="Habits" onPress={() => { }} variant="primary" style={styles.menuButton} />
-          </Link>
-
-          {/* Quests */}
-          <Link href={{ pathname: "/quests", params: { userId: userId } }} asChild>
-            <Button label="Quests" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 
           {/* Avatar */}
@@ -50,16 +42,29 @@ export default function HomeScreen() {
             <Button label="Avatar" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 
-          {/* Leaderboard */}
-          <Link href={"/leaderboard" as Href} asChild>
-            <Button label="Leaderboard" onPress={() => { }} variant="primary" style={styles.menuButton} />
+          {/* Quests */}
+          <Link href={{ pathname: "/quests", params: { userId: userId } }} asChild>
+            <Button label="Quests" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
 
           {/* Shop */}
           <Link href={{ pathname: "/shop"}} asChild>
             <Button label="Shop" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>
-          {/* Shop */}
+
+          {/* Leaderboard */}
+          <Link href={"/leaderboard" as Href} asChild>
+            <Button label="Leaderboard" onPress={() => { }} variant="primary" style={styles.menuButton} />
+          </Link>
+
+          {/* Profile */}
+          <Link href={"/profile" as Href} asChild>
+            <Button label="Profile" onPress={() => { }} variant="primary" style={styles.menuButton} />
+          </Link>
+
+          
+
+          {/* Sign Out */}
           <Link href={"/signin" as Href} asChild>
             <Button label="Sign Out" onPress={() => { }} variant="primary" style={styles.menuButton} />
           </Link>

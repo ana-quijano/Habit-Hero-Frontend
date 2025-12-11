@@ -3,9 +3,9 @@ import { Typography } from "@/components/Typography";
 import { useUser } from "@/context/UserContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
+import { useFocusEffect } from "@react-navigation/native";
 import Checkbox from 'expo-checkbox';
-import React, { useEffect, useState } from "react";
-
+import React, { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -55,7 +55,7 @@ interface QuestDetails {
 
 export default function QuestsPage() {
     // Passing userId through UserContext
-    const { userId } = useUser();
+    const { userId, setPoints, points } = useUser();
     const numericUserId = userId ?? 0;
     const [loading, setLoading] = useState(true);
     const [quests, setQuests] = useState<Quest[]>([]);
@@ -74,7 +74,6 @@ export default function QuestsPage() {
     const [showInviteMemberModal, setShowInviteMemberModal] = useState(false);
     const [inviteUsername, setInviteUsername] = useState("");
     const [inviteLoading, setInviteLoading] = useState(false);
-    const [points, setPoints] = useState<number>(0);
     const [invites, setInvites] = useState<QuestInvite[]>([]);
     const [showInvitesModal, setShowInvitesModal] = useState(false);
 
@@ -90,7 +89,7 @@ export default function QuestsPage() {
             const response = await fetch(`${baseUrl}/api/getuserquests/${numericUserId}`, { method: "GET" });
             if (!response.ok)
             {
-                throw new Error("Failed to fetch quests!!!");
+                throw new Error("Failed to fetch quests.");
             }
 
             const data = await response.json();
@@ -124,6 +123,36 @@ export default function QuestsPage() {
     useEffect(() => {
         console.log("Invites in state:", invites);
         }, [invites]);
+    
+    // ------------------------ FETCH INVITES ------------------------
+    const fetchInvites = async () => {
+        if (!numericUserId) return;
+
+        try {
+            const response = await fetch(`${baseUrl}/api/getuserinvites/${numericUserId}`);
+
+            if (!response.ok) {
+                console.error("Failed to fetch quest invites");
+                return;
+            }
+
+            const data = await response.json();
+
+            setInvites(data.invites ?? []);
+        } catch (error) {
+            console.error("Error fetching quest invites:", error);
+        }
+    };
+
+    useFocusEffect(
+        useCallback(() => {
+            fetchInvites();
+
+            const intervalId = setInterval(fetchInvites, 15000);
+
+            return () => clearInterval(intervalId);
+        }, [userId]) 
+    );
 
     // ------------------------ CREATE NEW QUEST ------------------------
     const handleCreateQuest = async () => {

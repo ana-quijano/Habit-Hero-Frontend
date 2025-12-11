@@ -2,6 +2,7 @@ import { Button } from "@/components/Button";
 import { Typography } from "@/components/Typography";
 import { useUser } from "@/context/UserContext";
 import { colors } from "@/theme/colors";
+import { sendHabitReminderNotification } from "@/utilities/notifications";
 import Checkbox from 'expo-checkbox';
 import React, { useEffect, useState } from "react";
 import {
@@ -58,10 +59,9 @@ export default function HabitsPage() {
     const [selectedHabits, setSelectedHabits] = useState<boolean[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
-    const { userId } = useUser();
+    const { userId, points, setPoints } = useUser();
     const numericUserId = userId ?? 0;
     const [completed, setCompleted] = useState<number[]>([]);
-    const [points, setPoints] = useState<number>(0);
     const [showCongrats, setShowCongrats] = useState(false);
     const fadeAnimation = React.useRef(new Animated.Value(0)).current;
     const scaleAnimation = React.useRef(new Animated.Value(0.9)).current;
@@ -491,7 +491,14 @@ export default function HabitsPage() {
         >
             <View style={styles.container}>
                 {/* ----------------- Points Box and Header ----------------- */}
-                <View style={[styles.headerRow, { justifyContent: "flex-end" }]}>
+                <View style={[styles.headerRow, { justifyContent: "space-between", alignItems: "center" }]}>
+                    <TouchableOpacity
+                        onPress={sendHabitReminderNotification}
+                        style={{ marginRight: 10 }} 
+                    >
+                        <Typography variant="subheader" bold>🔔</Typography>
+                    </TouchableOpacity>
+
                     <View style={styles.pointsBox}>
                         <Animated.View style={{ transform: [{ scale: pointsScale }] }}>
                             <Typography variant="subheader" bold color="#fff" >
