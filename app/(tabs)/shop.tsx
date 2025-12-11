@@ -71,7 +71,7 @@ export default function ShopPage() {
     ]);
 
     const [quantities, setQuantities] = useState<Record<string, number>>({});
-    const [points, setPoints] = useState(120);
+    const { points, setPoints } = useUser();
     const [showConfirm, setShowConfirm] = useState(false);
     useEffect(() => {
         const loadPoints = async () => {

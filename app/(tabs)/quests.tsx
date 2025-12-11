@@ -500,10 +500,21 @@ export default function QuestsPage() {
                     renderItem={renderQuest}
                     contentContainerStyle={styles.list}
                     ListEmptyComponent={
-                        <Typography style={{ textAlign: "center", marginTop: spacing.lg }}>
-                            No quests yet! Start one to grow together. 🌾
-                        </Typography>
-                    }
+                        <View style={{
+                            backgroundColor: "rgba(255,255,255,0.8)",
+                            padding: 12,
+                            borderRadius: 8,
+                            marginTop: 10
+                        }}>
+                            <Typography variant="smalltext" color="#777" style={{ fontStyle: "italic" }}>
+                            Quests is where you can invite friends to practice habits as a group. 
+                            At the start of the quest, each user pays points to a pot. 
+                            At the end of the quest, whoever is most consistent with their habits wins the pot!
+                            {"\n\n"}
+                            Click below to create a quest...
+                            </Typography>
+                        </View>
+                        }
                 />
 
                 <Button
@@ -547,7 +558,7 @@ export default function QuestsPage() {
                                 onChangeText={setNewPoints}
                                 keyboardType="numeric"
                                 style={[styles.input, { marginTop: spacing.sm }]}
-                                placeholderTextColor="#555"
+                                placeholderTextColor="#999"
                             />
 
                             {/* End Date */}
@@ -556,7 +567,7 @@ export default function QuestsPage() {
                             </Typography>
                             <TextInput
                                 style={styles.input}
-                                placeholder="YYYY-MM-DD"
+                                placeholder="MM-DD-YYYY"
                                 placeholderTextColor="#999"
                             />
 
