@@ -29,17 +29,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 const ITEM_ASSETS: Record<string, number> = {
   carrot: require("@/assets/crops/Carrot.png"),
   strawberry: require("@/assets/crops/Strawberry.png"),
-  red_cabbage: require("@/assets/crops/Red_Cabbage.png"),
-  corn: require("@/assets/crops/Corn.png"),
-  potato: require("@/assets/crops/Potato.png"),
   pumpkin: require("@/assets/crops/Pumpkin.png"),
-  melon: require("@/assets/crops/Melon.png"),
+  water_bottle: require("@/assets/crops/Water.png"),
+  corn: require("@/assets/crops/Corn.png"),
+  eggplant: require("@/assets/crops/Eggplant.png"),
+  tomato: require("@/assets/crops/Tomato.png"),
+  red_cabbage: require("@/assets/crops/Red_Cabbage.png"),
   grape: require("@/assets/crops/Grape.png"),
   hops: require("@/assets/crops/Hops.png"),
-  water_bottle: require("@/assets/crops/Water.png"),
-  tomato: require("@/assets/crops/Tomato.png"),
+  potato: require("@/assets/crops/Potato.png"),
+  melon: require("@/assets/crops/Melon.png"),
   rhubarb: require("@/assets/crops/Rhubarb.png"),
-  eggplant: require("@/assets/crops/Eggplant.png"),
 };
 
 const FALLBACK_ASSET = require("@/assets/crops/Tomato.png");
