@@ -12,8 +12,10 @@ import {
   Animated,
   Image,
   ImageBackground,
+  KeyboardAvoidingView,
   Modal,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -167,7 +169,6 @@ export default function AvatarPage() {
       loadInventory();
     }, [])
   );
-
 
   const loadInventory = async () => {
     try {
@@ -634,7 +635,7 @@ export default function AvatarPage() {
           {/* Avatar name + health inside an opaque box */}
           <View style={styles.statusBox}>
             <View style={{ alignItems: "center", marginTop: 8 }}>
-              <Typography variant="header" bold size={30}>
+              <Typography variant="header" bold size={26} style={{ textAlign: "center" }}>
                 {avatarName}
               </Typography>
             </View>
@@ -653,7 +654,7 @@ export default function AvatarPage() {
         {renderSlotsRow()}
 
         {/* Create Button */}
-        <Button label="Create New" onPress={openAvatarModal} style={styles.createButton} />
+        <Button label="Edit Avatar" onPress={openAvatarModal} style = {{ width: "80%", borderWidth: 2, borderColor: colors.darksecondary }} />
 
 
         {/* Global drag overlay that follows the finger (absolute positioning) */}
@@ -671,6 +672,7 @@ export default function AvatarPage() {
         {/* ────────────────────────────────────────────── */}
         {/* Avatar Name Modal                             */}
         {/* ────────────────────────────────────────────── */}
+        
         <Modal visible={nameModalVisible} transparent animationType="fade">
           <View
             style={{
@@ -722,6 +724,11 @@ export default function AvatarPage() {
           transparent
           onRequestClose={() => setAvatarModalVisible(false)}
         >
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            keyboardVerticalOffset={Platform.OS === "ios" ? 40 : 0} // tweak as needed
+          >
           <Pressable style={styles.modalBackdrop} onPress={() => setAvatarModalVisible(false)}>
             <Pressable style={styles.modalCard} onPress={() => { }}>
               <Typography size={22} bold style={{ marginBottom: spacing.md }}>
@@ -764,6 +771,7 @@ export default function AvatarPage() {
               </View>
             </Pressable>
           </Pressable>
+          </KeyboardAvoidingView>
         </Modal>
         {particles.map((p) => (
           <Animated.Image

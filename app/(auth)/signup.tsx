@@ -1,13 +1,14 @@
 import { AnimatedIntro } from "@/components/AnimatedIntro";
 import { textsizing } from "@/theme/textsizing";
-import { Href, Link } from "expo-router";
+import { Href, Link, router } from "expo-router";
 import React, { useState } from "react";
-import { ImageBackground, Keyboard, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
+import { ImageBackground, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
 import { Typography } from "../../components/Typography";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
+
 export default function SignUpScreen() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -16,7 +17,8 @@ export default function SignUpScreen() {
 
   const handleSignUp = async () => {
     try {
-      const baseUrl = "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net"
+      const baseUrl =
+        "https://habitheroapi-bdcbazebb5czbkc5.centralus-01.azurewebsites.net";
       // const baseUrl = "http://192.168.4.69:7098";
 
       const url = `${baseUrl}/api/dashboard/signup/${encodeURIComponent(
@@ -33,14 +35,27 @@ export default function SignUpScreen() {
 
       console.log("Response object:", response);
 
-      const message = await response.text();
-      console.log("Response text:", message);
-
-      if (response.ok) {
-        alert("✅ " + message);
-      } else {
-        alert("⚠️ " + message);
+      if (!response.ok) {
+        // read body ONCE on error
+        const message = await response.text();
+        alert("⚠️ " + (message || "Sign-up failed."));
+        return;
       }
+
+      // ✅ success: backend returns the user object
+      const data = await response.json();
+      console.log("Response JSON:", data);
+
+      alert("Account successfully created!");
+
+      // 🔹 Use the values returned by the API (or you can still use local username/password)
+      router.replace({
+        pathname: "/(auth)/signin",
+        params: {
+          username: data.strUsername,
+          password: data.strPassword,
+        },
+      });
     } catch (error: any) {
       console.log("🔥 Signup error:", JSON.stringify(error));
       alert("Network or fetch error: " + error.message);
@@ -48,7 +63,17 @@ export default function SignUpScreen() {
   };
 
 
+
   return (
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 1 : 0}
+    >
+    <ScrollView
+      contentContainerStyle={{ flexGrow: 1, padding: 0 }}
+      keyboardShouldPersistTaps="handled"
+    >
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <ImageBackground
         source={require("../../assets/images/background.png")} // same farm background
@@ -57,11 +82,6 @@ export default function SignUpScreen() {
       >
         <AnimatedIntro />
         <View style={styles.container}>
-          {/* Subtitle */}
-          <Typography variant="body" style={styles.subtitle}>
-            Create an account to grow your habits 🌻
-          </Typography>
-
           {/* Input fields */}
           <Input
             placeholder="Username"
@@ -111,6 +131,8 @@ export default function SignUpScreen() {
         </View>
       </ImageBackground>
     </TouchableWithoutFeedback>
+    </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

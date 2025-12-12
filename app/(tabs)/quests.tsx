@@ -3,13 +3,15 @@ import { Typography } from "@/components/Typography";
 import { useUser } from "@/context/UserContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
+import { useFocusEffect } from "@react-navigation/native";
 import Checkbox from 'expo-checkbox';
-import React, { useEffect, useState } from "react";
-
+import React, { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
+    Animated,
     FlatList,
+    Image,
     ImageBackground,
     Modal,
     StyleSheet,
@@ -32,7 +34,7 @@ type QuestInvite = {
   intUserQuestId: number;
   intQuestId: number;
   strQuestName: string;
-  decPointsPot: number;
+  decPoints: number;
 };
 
 interface QuestUser {
@@ -55,7 +57,7 @@ interface QuestDetails {
 
 export default function QuestsPage() {
     // Passing userId through UserContext
-    const { userId } = useUser();
+    const { userId, points, setPoints } = useUser();
     const numericUserId = userId ?? 0;
     const [loading, setLoading] = useState(true);
     const [quests, setQuests] = useState<Quest[]>([]);
@@ -74,10 +76,11 @@ export default function QuestsPage() {
     const [showInviteMemberModal, setShowInviteMemberModal] = useState(false);
     const [inviteUsername, setInviteUsername] = useState("");
     const [inviteLoading, setInviteLoading] = useState(false);
-    const [points, setPoints] = useState<number>(0);
     const [invites, setInvites] = useState<QuestInvite[]>([]);
     const [showInvitesModal, setShowInvitesModal] = useState(false);
-
+    const fadeAnimation = React.useRef(new Animated.Value(0)).current;
+    const scaleAnimation = React.useRef(new Animated.Value(0.9)).current;
+    const pointsScale = React.useRef(new Animated.Value(1)).current;
 
 
     // ------------------------ FETCH QUESTS ------------------------
@@ -90,7 +93,7 @@ export default function QuestsPage() {
             const response = await fetch(`${baseUrl}/api/getuserquests/${numericUserId}`, { method: "GET" });
             if (!response.ok)
             {
-                throw new Error("Failed to fetch quests!!!");
+                throw new Error("Failed to fetch quests.");
             }
 
             const data = await response.json();
@@ -124,6 +127,36 @@ export default function QuestsPage() {
     useEffect(() => {
         console.log("Invites in state:", invites);
         }, [invites]);
+    
+    // ------------------------ FETCH INVITES ------------------------
+    const fetchInvites = async () => {
+        if (!numericUserId) return;
+
+        try {
+            const response = await fetch(`${baseUrl}/api/getuserinvites/${numericUserId}`);
+
+            if (!response.ok) {
+                console.error("Failed to fetch quest invites");
+                return;
+            }
+
+            const data = await response.json();
+
+            setInvites(data.invites ?? []);
+        } catch (error) {
+            console.error("Error fetching quest invites:", error);
+        }
+    };
+
+    useFocusEffect(
+        useCallback(() => {
+            fetchInvites();
+
+            const intervalId = setInterval(fetchInvites, 15000);
+
+            return () => clearInterval(intervalId);
+        }, [userId]) 
+    );
 
     // ------------------------ CREATE NEW QUEST ------------------------
     const handleCreateQuest = async () => {
@@ -153,6 +186,10 @@ export default function QuestsPage() {
                 const msg = await response.text();
                 throw new Error(msg || "Failed to create quest.");
             }
+
+            const data = await response.json();
+            Alert.alert("Success", "Quest successfully created!");
+            setPoints(data.points);
 
             // Reset UI
             setNewTitle("");
@@ -220,6 +257,8 @@ export default function QuestsPage() {
             throw new Error(msg || "Failed to add quest habit.");
             }
 
+            
+            
             // Reset fields and close modal
             setNewHabitName("");
             setNewHabitDescription("");
@@ -304,7 +343,6 @@ export default function QuestsPage() {
 
             if (!response.ok) {
             const errorText = await response.text();
-            console.error("Accept invite failed:", errorText);
             throw new Error(errorText || "Failed to accept invite.");
             }
 
@@ -315,9 +353,10 @@ export default function QuestsPage() {
 
             // Close modal when no more invites
             if (invites.length === 1) setShowInvitesModal(false);
-
-            Alert.alert("Quest joined!", `You joined "${invite.strQuestName}".`);
-         
+            
+            const data = await response.json();
+            Alert.alert("Success!", `You joined quest "${invite.strQuestName}".`);
+            setPoints(data.points);
             await fetchQuests();
 
         } catch (err: any) {
@@ -398,15 +437,26 @@ export default function QuestsPage() {
     const renderQuest = ({ item }: { item: Quest }) => (
         <View style={styles.habitItem}>
             <View style={styles.habitRow}>
-                <TouchableOpacity onPress={() => handleOpenQuestDetails(item.intQuestId)}>
+                <TouchableOpacity 
+                    onPress={() => handleOpenQuestDetails(item.intQuestId)} 
+                    style={styles.questTouchArea}
+                >
+                    <View style={styles.questRow}>
+                        <Image
+                            source={require("@/assets/images/ship.png")}
+                            style={styles.questIcon}
+                        />
 
-                    <Typography variant="subheader" >
-                        {item.strQuestName}
-                    </Typography>
+                        <View style={{ marginLeft: 8 }}>
+                            <Typography variant="subheader">
+                                {item.strQuestName}
+                            </Typography>
 
-                    <Typography variant="smallertext" color="#666">
-                        {item.decPointsPot}
-                    </Typography>
+                            <Typography variant="smallertext" color="#666">
+                                {item.decPointsPot}
+                            </Typography>
+                        </View>
+                    </View>
                 </TouchableOpacity>
             </View>
         </View>
@@ -421,11 +471,11 @@ export default function QuestsPage() {
             <View style={styles.container}>
                 <View style={[styles.headerRow, { justifyContent: "flex-end" }]}>
                     <View style={styles.pointsBox}>
-                        {/* <Animated.View style={{ transform: [{ scale: pointsScale }] }}> */}
+                        <Animated.View style={{ transform: [{ scale: pointsScale }] }}>
                             <Typography variant="subheader" bold color="#fff" >
                                 ⭐ {points}
                             </Typography>
-                        {/* </Animated.View> */}
+                        </Animated.View>
                     </View>
                 </View>
                 <View style={[styles.headerRow, { marginTop: 20, justifyContent: "center", alignItems: "center",  }]}>
@@ -450,10 +500,21 @@ export default function QuestsPage() {
                     renderItem={renderQuest}
                     contentContainerStyle={styles.list}
                     ListEmptyComponent={
-                        <Typography style={{ textAlign: "center", marginTop: spacing.lg }}>
-                            No quests yet! Start one to grow together. 🌾
-                        </Typography>
-                    }
+                        <View style={{
+                            backgroundColor: "rgba(255,255,255,0.8)",
+                            padding: 12,
+                            borderRadius: 8,
+                            marginTop: 10
+                        }}>
+                            <Typography variant="smalltext" color="#777" style={{ fontStyle: "italic" }}>
+                            Quests is where you can invite friends to practice habits as a group. 
+                            At the start of the quest, each user pays points to a pot. 
+                            At the end of the quest, whoever is most consistent with their habits wins the pot!
+                            {"\n\n"}
+                            Click below to create a quest...
+                            </Typography>
+                        </View>
+                        }
                 />
 
                 <Button
@@ -471,13 +532,16 @@ export default function QuestsPage() {
                 >
                     <View style={styles.modalContainer}>
                         <View style={styles.modalContent}>
-                            <Typography size={22} bold style={{ marginBottom: 10 }}>
+                            <Typography size={22} bold style={{ marginBottom: 20 }}>
                                 Create Quest
                             </Typography>
 
                             {/* Quest Title */}
+                            <Typography variant="bodysmall">
+                                Quest Name
+                            </Typography>
                             <TextInput
-                                placeholder="Quest Title"
+                                placeholder=""
                                 value={newTitle}
                                 onChangeText={setNewTitle}
                                 style={styles.input}
@@ -485,13 +549,26 @@ export default function QuestsPage() {
                             />
 
                             {/* Points Pot */}
+                            <Typography variant="bodysmall">
+                                Points Stake
+                            </Typography>
                             <TextInput
-                                placeholder="Points Stake (e.g., 100)"
+                                placeholder="Required points contribution to join quest"
                                 value={newPoints}
                                 onChangeText={setNewPoints}
                                 keyboardType="numeric"
                                 style={[styles.input, { marginTop: spacing.sm }]}
-                                placeholderTextColor="#555"
+                                placeholderTextColor="#999"
+                            />
+
+                            {/* End Date */}
+                            <Typography variant="bodysmall">
+                                End Date
+                            </Typography>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="MM-DD-YYYY"
+                                placeholderTextColor="#999"
                             />
 
                             <Button label="Create" 
@@ -530,7 +607,7 @@ export default function QuestsPage() {
                                     {invite.strQuestName}
                                 </Typography>
                                 <Typography variant="smalltext" style={{ marginTop: 2 }}>
-                                    Stake: {invite.decPointsPot}
+                                    Stake: {invite.decPoints}
                                 </Typography>
 
                                 <View style={styles.inviteButtons}>
@@ -581,7 +658,7 @@ export default function QuestsPage() {
 
                             {/* Points pot */}
                             <Typography style={{ marginTop: 8 }}>
-                                Points Pot: {questDetails.intPointsPot}
+                                Total Pot: {questDetails.intPointsPot}
                             </Typography>
 
                             {/* Users */}
@@ -923,7 +1000,22 @@ const styles = StyleSheet.create({
         justifyContent: "flex-start",
         gap: 10,
         width: "100%",
-    }
+    },
+    questTouchArea: {
+    flexDirection: "row",
+    alignItems: "center",
+},
+
+questRow: {
+    flexDirection: "row",
+    alignItems: "center",
+},
+
+questIcon: {
+    width: 28,
+    height: 28,
+    marginRight: 6,
+},
     // congratsCard: {
     // backgroundColor: "#FFEB3B",      // bright yellow
     // paddingVertical: 18,

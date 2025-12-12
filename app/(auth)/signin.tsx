@@ -1,7 +1,7 @@
 import { useUser } from "@/context/UserContext";
 import { Href, Link, router } from "expo-router";
 import React, { useState } from "react";
-import { ImageBackground, Keyboard, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
+import { ImageBackground, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
 import { AnimatedIntro } from "../../components/AnimatedIntro";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
@@ -9,10 +9,12 @@ import { Typography } from "../../components/Typography";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
 
+
 export default function SignInScreen() {
-  const { setUserId, setUsername } = useUser();
+  const { setUserId, setUsername, setPoints } = useUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  
 
   //const { setUser } = useUser();
 
@@ -45,6 +47,9 @@ export default function SignInScreen() {
 
       setUserId(data.intUserId);
       setUsername(data.strUsername);
+      setPoints(
+        data.intPoints ?? data.points ?? data.totalPoints ?? 0
+      );
       router.replace("/(tabs)/home");
     } catch (error: any) {
       alert(error.message || "Something went wrong while signing in.");
@@ -52,6 +57,15 @@ export default function SignInScreen() {
   };
 
   return (
+    <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={Platform.OS === "ios" ? 1 : 0}
+        >
+    <ScrollView
+      contentContainerStyle={{ flexGrow: 1, padding: 0 }}
+      keyboardShouldPersistTaps="handled"
+    >
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <ImageBackground
         source={require("../../assets/images/background.png")} // 🌄 Same mountain/farm background
@@ -65,7 +79,7 @@ export default function SignInScreen() {
         <View style={styles.container}>
           {/* Input fields */}
           <Input
-            placeholder="Email Address"
+            placeholder="Username"
             keyboardType="email-address"
             autoCapitalize="none"
             value={email}
@@ -98,6 +112,8 @@ export default function SignInScreen() {
         </View>
       </ImageBackground>
     </TouchableWithoutFeedback>
+    </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

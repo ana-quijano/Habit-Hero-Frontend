@@ -58,24 +58,20 @@ export default function ShopPage() {
     const { userId } = useUser();
     const numericUserId = userId ?? 0;
     const [items] = useState<ShopItem[]>([
-        { id: 1, name: "Water", slug: "water", price: 1 },
-        { id: 2, name: "Carrot", slug: "carrot", price: 10 },
-        { id: 3, name: "Cabbage", slug: "red_cabbage", price: 15 },
-        { id: 4, name: "Berry", slug: "strawberry", price: 20 },
-        { id: 5, name: "Pumpkin", slug: "pumpkin", price: 25 },
-        { id: 6, name: "Corn", slug: "corn", price: 12 },
-        { id: 7, name: "Eggplant", slug: "eggplant", price: 14 },
-        { id: 8, name: "Grape", slug: "grape", price: 16 },
-        { id: 9, name: "Hops", slug: "hops", price: 5 },
-        { id: 10, name: "Melon", slug: "melon", price: 8 },
-        { id: 11, name: "Tomato", slug: "tomato", price: 2 },
-        { id: 12, name: "Kale", slug: "kale", price: 9 },
-        { id: 13, name: "Rhubarb", slug: "rhubarb", price: 12 },
-
+        { id: 1, name: "Carrot", slug: "carrot", price: 10 },
+        { id: 2, name: "Strawberry", slug: "strawberry", price: 20 },
+        { id: 3, name: "Pumpkin", slug: "pumpkin", price: 15 },
+        { id: 4, name: "Water", slug: "water", price: 1 },
+        { id: 5, name: "Corn", slug: "corn", price: 12 },
+        { id: 6, name: "Eggplant", slug: "eggplant", price: 14 },
+        { id: 7, name: "Tomato", slug: "Tomato", price: 18 },
+        { id: 8, name: "Cabbage", slug: "red_cabbage", price: 15 },
+        { id: 9, name: "Grape", slug: "grape", price: 16 },
+        { id: 10, name: "Hops", slug: "hops", price: 8 },
     ]);
 
     const [quantities, setQuantities] = useState<Record<string, number>>({});
-    const [points, setPoints] = useState(120);
+    const { points, setPoints } = useUser();
     const [showConfirm, setShowConfirm] = useState(false);
     useEffect(() => {
         const loadPoints = async () => {
